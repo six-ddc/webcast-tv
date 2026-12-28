@@ -15,7 +15,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
+import androidx.activity.addCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -40,6 +40,7 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
     companion object {
         private const val KEY_SAVED_URL = "saved_tv_url"
         private const val NOTICE_MS = 6000L
+        private const val EXIT_WINDOW_MS = 2000L
         private const val BLANK_PAGE = "about:blank"
         /** Uploaded pages get their own origin, so they cannot call this app's file API. */
         private const val LOCAL_PAGE_PREFIX = "https://appassets.androidplatform.net/files/"
@@ -67,6 +68,7 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
     private var currentTitle = ""
     private var connectedClients = 0
     private var lastBackPressMs = 0L
+    private var leavingPage = false
     private var isTouchDevice = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -173,6 +175,7 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
     }
 
     private fun setOverlayVisible(visible: Boolean) {
+        leavingPage = false
         binding.pairingOverlay.visibility = if (visible) View.VISIBLE else View.GONE
         binding.btnCloseOverlay.visibility =
             if (visible && currentUrl.isNotEmpty()) View.VISIBLE else View.GONE
@@ -180,38 +183,35 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
         // on a real Sony TV, keep 100% pure immersive zero-chrome view.
         binding.btnFloatingTouchMenu.visibility =
             if (!visible && isTouchDevice) View.VISIBLE else View.GONE
+        // The remote's OK button acts on whatever has focus.
+        if (!visible) binding.webView.requestFocus() else if (currentUrl.isNotEmpty()) binding.btnCloseOverlay.requestFocus()
     }
 
     private fun setupBackNavigation() {
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (binding.pairingOverlay.visibility == View.VISIBLE && currentUrl.isNotEmpty()) {
-                    setOverlayVisible(false)
-                    return
-                }
-                if (binding.webView.canGoBack()) {
-                    binding.webView.goBack()
-                    return
-                }
-                if (binding.pairingOverlay.visibility != View.VISIBLE) {
+        onBackPressedDispatcher.addCallback(this) {
+            val overlayVisible = binding.pairingOverlay.visibility == View.VISIBLE
+            when {
+                !overlayVisible && binding.webView.canGoBack() -> binding.webView.goBack()
+                !overlayVisible -> {
                     setOverlayVisible(true)
-                    return
+                    leavingPage = true
+                    showExitTip()
                 }
-                val now = System.currentTimeMillis()
-                if (now - lastBackPressMs < 2000L) {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                    return
+                // Back led here from a page, so pressing it again continues out of the app.
+                leavingPage -> finish()
+                currentUrl.isNotEmpty() -> setOverlayVisible(false)
+                System.currentTimeMillis() - lastBackPressMs < EXIT_WINDOW_MS -> finish()
+                else -> {
+                    lastBackPressMs = System.currentTimeMillis()
+                    showExitTip()
                 }
-                lastBackPressMs = now
-                val tip = if (isTouchDevice) {
-                    R.string.exit_again_touch
-                } else {
-                    R.string.exit_again
-                }
-                Toast.makeText(this@TvReceiverActivity, tip, Toast.LENGTH_SHORT).show()
             }
-        })
+        }
+    }
+
+    private fun showExitTip() {
+        val tip = if (isTouchDevice) R.string.exit_again_touch else R.string.exit_again
+        Toast.makeText(this, tip, Toast.LENGTH_SHORT).show()
     }
 
     private fun enterImmersiveMode() {
