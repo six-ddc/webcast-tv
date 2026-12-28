@@ -13,6 +13,7 @@
     button:active { opacity:.7; }
     :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
     header { display:flex; align-items:center; gap:8px; height:40px; }
+    #qrBtn { width:44px; height:44px; margin-right:-11px; display:grid; place-items:center; }
     #dot { width:8px; height:8px; border-radius:50%; background:var(--accent); }
     #dot.ok { background:#6fcf9c; }
     h1 { margin:0; flex:1; min-width:0; font-size:17px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -70,7 +71,7 @@
       #drop { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:28px; text-align:center; border-radius:24px; background:var(--raised); border:2px dashed #6d7579; }
       #drop.over { border-color:var(--accent); background:var(--key); }
       #drop strong { font-size:20px; line-height:28px; }
-      #drop p { margin:0; max-width:46ch; }
+      #drop p { margin:0; max-width:46ch; text-wrap:balance; }
       #drop button { margin-top:8px; height:44px; padding:0 20px; border-radius:14px; background:var(--accent); color:var(--ink); font-weight:700; }
       button:hover { filter:brightness(1.12); }
     }
@@ -100,22 +101,21 @@
   </style>
 </head>
 <body>
-  <header><span id="dot"></span><h1 id="title">WebCast TV</h1><span id="st" class="muted">{{status_connecting}}</span></header>
+  <header><span id="dot"></span><h1 id="title">WebCast TV</h1><span id="st" class="muted">{{status_connecting}}</span><button id="qrBtn" aria-label="{{web_show_qr}}" title="{{web_show_qr}}" onclick="nav('toggle_pairing')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM7 7h.01M17 7h.01M7 17h.01M14 14h2v2h-2zM20 14v2M18 18v2h2M14 20h.01"></path></svg></button></header>
   <form id="url" class="field" onsubmit="castUrl(); return false;"><input id="urlInput" type="text" inputmode="url" autocapitalize="off" aria-label="{{url_label}}" placeholder="{{url_hint}}" /><button>{{cast}}</button></form>
   <nav>
-    <button aria-label="{{nav_back}}" onclick="nav('back')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"></path></svg></button>
-    <button aria-label="{{nav_forward}}" onclick="nav('forward')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button>
-    <button aria-label="{{nav_reload}}" onclick="nav('reload')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"></path></svg></button>
-    <button aria-label="{{web_toggle_start}}" onclick="nav('toggle_pairing')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 5h18v12H3zM8 21h8"></path></svg></button>
+    <button aria-label="{{nav_back}}" title="{{nav_back}}" onclick="nav('back')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"></path></svg></button>
+    <button aria-label="{{nav_forward}}" title="{{nav_forward}}" onclick="nav('forward')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <button aria-label="{{nav_reload}}" title="{{nav_reload}}" onclick="nav('reload')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"></path></svg></button>
     <button id="liveBtn" aria-pressed="false" onclick="setLive(!live)">{{web_live_view}}</button>
   </nav>
   <section id="drop"><strong id="dropTitle">{{web_drop_title}}</strong><p id="dropHint" class="muted">{{web_drop_hint}}</p><button onclick="pickFile()">{{web_choose_file}}</button></section>
   <div id="right">
-  <div id="live" tabindex="0" aria-label="{{web_live_view}}"><video id="screen" muted playsinline></video><p id="liveStatus" role="status"></p><button id="fullBtn" aria-label="{{web_full_screen}}" onclick="toggleFull()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"></path></svg></button></div>
+  <div id="live" tabindex="0" aria-label="{{web_live_view}}"><video id="screen" muted playsinline></video><p id="liveStatus" role="status"></p><button id="fullBtn" aria-label="{{web_full_screen}}" title="{{web_full_screen}}" onclick="toggleFull()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"></path></svg></button></div>
   <div id="pad"><div id="control"><strong>{{web_control_title}}</strong><span id="controlHint" class="muted">{{web_control_start}}</span></div><div id="move" class="muted">{{trackpad_help}}</div><div id="wheel"><span>{{scroll}}</span></div></div>
   <div class="mouse"><button onclick="send({type:'cursor_click'})">{{mouse_left}}</button><button onclick="send({type:'cursor_right_click'})">{{mouse_right}}</button></div>
   <div class="keys">
-    <button aria-label="{{key_left}}" onclick="key('ArrowLeft')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"></path></svg></button><button aria-label="{{key_up}}" onclick="key('ArrowUp')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 15l6-6 6 6"></path></svg></button><button aria-label="{{key_down}}" onclick="key('ArrowDown')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 9l6 6 6-6"></path></svg></button><button aria-label="{{key_right}}" onclick="key('ArrowRight')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button><button onclick="key('Space')">{{key_space}}</button><button onclick="key('Backspace')">{{key_backspace}}</button><button onclick="key('Escape')">Esc</button>
+    <button aria-label="{{key_left}}" title="{{key_left}}" onclick="key('ArrowLeft')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"></path></svg></button><button aria-label="{{key_up}}" title="{{key_up}}" onclick="key('ArrowUp')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 15l6-6 6 6"></path></svg></button><button aria-label="{{key_down}}" title="{{key_down}}" onclick="key('ArrowDown')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 9l6 6 6-6"></path></svg></button><button aria-label="{{key_right}}" title="{{key_right}}" onclick="key('ArrowRight')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button><button onclick="key('Space')">{{key_space}}</button><button onclick="key('Backspace')">{{key_backspace}}</button><button onclick="key('Escape')">Esc</button>
   </div>
   <form class="field" onsubmit="sendText(); return false;"><input id="textInput" type="text" aria-label="{{text_hint}}" placeholder="{{text_hint}}" /><button>{{send}}</button></form>
   </div>

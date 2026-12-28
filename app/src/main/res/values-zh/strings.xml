@@ -227,7 +227,7 @@
     <string name="web_full_screen">全屏</string>
     <string name="web_live_unsupported">这个浏览器无法显示实时画面，请更新或改用 Chrome</string>
     <string name="web_title">WebCast TV 遥控器</string>
-    <string name="web_toggle_start">显示或隐藏电视等待页</string>
+    <string name="web_show_qr">在电视上显示二维码，让别人扫码控制</string>
     <string name="web_files_hint">安装包、网页、图片或视频</string>
     <string name="web_send_file">传文件</string>
     <string name="web_sent_percent">%1$s 已传 %2$s%%</string>

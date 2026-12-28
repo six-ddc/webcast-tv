@@ -228,7 +228,7 @@
     <string name="web_full_screen">Full screen</string>
     <string name="web_live_unsupported">This browser cannot show the live picture. Update it or use Chrome.</string>
     <string name="web_title">WebCast TV remote</string>
-    <string name="web_toggle_start">Show or hide the TV’s start screen</string>
+    <string name="web_show_qr">Show the QR code on the TV so others can join</string>
     <string name="web_files_hint">Web pages, images, videos or apps</string>
     <string name="web_send_file">Send file</string>
     <string name="web_sent_percent">%1$s: %2$s%% sent</string>
