@@ -13,10 +13,16 @@ import java.util.concurrent.TimeUnit
 class TvWebSocketClient(
     private val onStatusChanged: (connected: Boolean, label: String) -> Unit,
     private val onStateReceived: (JSONObject) -> Unit,
-    private val onFrameReceived: (ByteArray) -> Unit
+    private val onMirrorMessage: (JSONObject) -> Unit,
+    private val onMirrorFrame: (ByteArray) -> Unit
 ) {
+    private companion object {
+        const val MIRROR_ACK = "{\"type\":\"mirror_ack\"}"
+    }
+
     private val client = OkHttpClient.Builder()
         .pingInterval(15, TimeUnit.SECONDS)
+        .socketFactory(NoDelaySocketFactory)
         .connectTimeout(4, TimeUnit.SECONDS)
         .build()
 
@@ -46,12 +52,17 @@ class TvWebSocketClient(
             override fun onMessage(webSocket: WebSocket, text: String) {
                 try {
                     val json = JSONObject(text)
-                    if (json.optString("type") == "state") onStateReceived(json)
+                    val type = json.optString("type")
+                    when {
+                        type == "state" -> onStateReceived(json)
+                        type.startsWith("mirror_") -> onMirrorMessage(json)
+                    }
                 } catch (_: Exception) {}
             }
 
             override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
-                onFrameReceived(bytes.toByteArray())
+                webSocket.send(MIRROR_ACK)
+                onMirrorFrame(bytes.toByteArray())
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -86,6 +97,6 @@ class TvWebSocketClient(
         JSONObject().put("type", "input_text").put("text", text).put("submit", submit)
     )
     fun sendKey(key: String) = send(JSONObject().put("type", "key").put("key", key))
-    fun setMirrorEnabled(enabled: Boolean) = send(JSONObject().put("type", "mirror").put("enabled", enabled))
+    fun setMirrorEnabled(enabled: Boolean) = send(JSONObject().put("type", "mirror").put("codec", if (enabled) "h264" else "off"))
     fun sendNav(action: String) = send(JSONObject().put("type", "nav").put("action", action))
 }

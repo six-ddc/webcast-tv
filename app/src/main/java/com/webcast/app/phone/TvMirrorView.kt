@@ -2,14 +2,12 @@ package com.webcast.app.phone
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
+import android.graphics.Rect
 import android.util.AttributeSet
 import android.view.MotionEvent
-import android.view.View
+import android.view.SurfaceView
 import android.view.ViewConfiguration
+import android.widget.FrameLayout
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.hypot
@@ -18,50 +16,57 @@ import kotlin.math.hypot
 class TvMirrorView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : View(context, attrs) {
+) : FrameLayout(context, attrs) {
 
     var onTouch: ((JSONObject) -> Unit)? = null
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val pictureRect = RectF()
-    private var frame: Bitmap? = null
+    private val pictureRect = Rect()
+    private var pictureWidth = 16
+    private var pictureHeight = 9
     private var downX = 0f
     private var downY = 0f
     private var pastSlop = false
 
-    fun setFrame(bitmap: Bitmap?) {
-        val resized = bitmap?.width != frame?.width || bitmap?.height != frame?.height
-        frame = bitmap
-        if (resized) layoutPicture()
-        invalidate()
+    val surfaceView = SurfaceView(context)
+
+    /** Touches are ignored until a picture is visible. */
+    var acceptsTouch = false
+
+    init {
+        addView(surfaceView)
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        layoutPicture()
+    fun setPictureSize(width: Int, height: Int) {
+        if (width <= 0 || height <= 0) return
+        pictureWidth = width
+        pictureHeight = height
+        requestLayout()
     }
 
-    private fun layoutPicture() {
-        val bmp = frame ?: return
-        val scale = minOf(width.toFloat() / bmp.width, height.toFloat() / bmp.height)
-        val w = bmp.width * scale
-        val h = bmp.height * scale
-        val left = (width - w) / 2f
-        val top = (height - h) / 2f
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        val scale = minOf(measuredWidth.toFloat() / pictureWidth, measuredHeight.toFloat() / pictureHeight)
+        val w = (pictureWidth * scale).toInt()
+        val h = (pictureHeight * scale).toInt()
+        val left = (measuredWidth - w) / 2
+        val top = (measuredHeight - h) / 2
         pictureRect.set(left, top, left + w, top + h)
+        surfaceView.measure(
+            MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)
+        )
     }
 
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        frame?.let { canvas.drawBitmap(it, null, pictureRect, paint) }
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        surfaceView.layout(pictureRect.left, pictureRect.top, pictureRect.right, pictureRect.bottom)
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                if (frame == null || !pictureRect.contains(event.x, event.y)) return false
+                if (!acceptsTouch || !pictureRect.contains(event.x.toInt(), event.y.toInt())) return false
                 downX = event.x
                 downY = event.y
                 pastSlop = false

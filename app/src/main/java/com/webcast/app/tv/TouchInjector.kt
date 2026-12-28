@@ -1,5 +1,6 @@
 package com.webcast.app.tv
 
+import android.graphics.Point
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -7,10 +8,13 @@ import android.view.View
 import org.json.JSONObject
 
 /**
- * Replays multi-touch gestures from a phone on [view]. Coordinates are fractions (0..1) of the view.
+ * Replays multi-touch gestures from a phone on [view]. Coordinates are fractions (0..1) of the screen.
  * One phone owns a gesture from its first finger down until its last finger up.
  */
-class TouchInjector(private val view: View) {
+class TouchInjector(
+    private val view: View,
+    private val screenSize: () -> Point
+) {
 
     private class Pointer(val id: Int, val x: Float, val y: Float)
 
@@ -18,8 +22,6 @@ class TouchInjector(private val view: View) {
     private var downTime = 0L
     private var lastEventTime = 0L
     private var pointers: List<Pointer> = emptyList()
-
-    val isPressed get() = owner != null
 
     fun handle(client: Any, cmd: JSONObject) {
         val next = parsePointers(cmd) ?: return
@@ -105,6 +107,8 @@ class TouchInjector(private val view: View) {
     }
 
     private fun dispatch(action: Int) {
+        val screen = screenSize()
+        val origin = IntArray(2).also { view.getLocationOnScreen(it) }
         val properties = Array(pointers.size) { i ->
             MotionEvent.PointerProperties().apply {
                 id = pointers[i].id
@@ -113,8 +117,8 @@ class TouchInjector(private val view: View) {
         }
         val coords = Array(pointers.size) { i ->
             MotionEvent.PointerCoords().apply {
-                x = pointers[i].x * (view.width - 1)
-                y = pointers[i].y * (view.height - 1)
+                x = (pointers[i].x * screen.x - origin[0]).coerceIn(0f, view.width - 1f)
+                y = (pointers[i].y * screen.y - origin[1]).coerceIn(0f, view.height - 1f)
                 pressure = 1f
                 size = 1f
             }

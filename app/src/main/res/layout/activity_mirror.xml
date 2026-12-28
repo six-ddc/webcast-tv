@@ -26,10 +26,14 @@
             android:textSize="13sp"
             android:textStyle="bold" />
 
-        <Space
+        <TextView
+            android:id="@+id/tvMirrorStats"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_weight="1"
+            android:gravity="center"
+            android:textColor="#64748B"
+            android:textSize="10sp" />
 
         <TextView
             android:id="@+id/btnMirrorBack"

@@ -37,7 +37,7 @@ class TvReceiverActivity : AppCompatActivity() {
     private lateinit var binding: ActivityTvReceiverBinding
     private lateinit var inputBridge: WebViewInputBridge
     private lateinit var touchInjector: TouchInjector
-    private lateinit var screenMirror: ScreenMirror
+    private lateinit var mirrorController: MirrorController
     private lateinit var server: RemoteControlServer
     private lateinit var discoveryResponder: LanDiscoveryResponder
 
@@ -63,13 +63,7 @@ class TvReceiverActivity : AppCompatActivity() {
         setupBackNavigation()
 
         inputBridge = WebViewInputBridge(binding.webView, binding.cursorOverlay)
-        touchInjector = TouchInjector(binding.webView)
-        screenMirror = ScreenMirror(
-            window = window,
-            view = binding.webView,
-            canSend = { server.canSendFrame() },
-            onFrame = { server.sendFrame(it) }
-        )
+        touchInjector = TouchInjector(binding.webView) { mirrorController.screenSize }
 
         server = RemoteControlServer(
             context = this,
@@ -81,17 +75,14 @@ class TvReceiverActivity : AppCompatActivity() {
                 }
             },
             onClientClosed = { client ->
-                runOnUiThread {
-                    touchInjector.releaseClient(client)
-                    screenMirror.setPressed(touchInjector.isPressed)
-                }
+                runOnUiThread { touchInjector.releaseClient(client) }
             },
             onMirrorRequested = { watching ->
-                runOnUiThread {
-                    if (watching && !isDestroyed) screenMirror.start() else screenMirror.stop()
-                }
-            }
+                runOnUiThread { if (!isDestroyed) mirrorController.onWatchersChanged(watching) }
+            },
+            onFrameAcknowledged = { runOnUiThread { mirrorController.onFrameAcknowledged() } }
         )
+        mirrorController = MirrorController(this, server)
         server.start()
 
         discoveryResponder = LanDiscoveryResponder(this)
@@ -115,10 +106,20 @@ class TvReceiverActivity : AppCompatActivity() {
         outState.putString(KEY_SAVED_URL, currentUrl)
     }
 
+    override fun onStart() {
+        super.onStart()
+        mirrorController.onStart()
+    }
+
+    override fun onStop() {
+        mirrorController.onStop()
+        super.onStop()
+    }
+
     override fun onDestroy() {
         discoveryResponder.stop()
         server.stop()
-        screenMirror.stop()
+        mirrorController.release()
         binding.webView.destroy()
         super.onDestroy()
     }
@@ -218,7 +219,6 @@ class TvReceiverActivity : AppCompatActivity() {
         binding.webView.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 binding.progressBar.progress = newProgress
-                screenMirror.poke()
             }
             override fun onReceivedTitle(view: WebView?, title: String?) {
                 currentTitle = title.orEmpty()
@@ -260,12 +260,10 @@ class TvReceiverActivity : AppCompatActivity() {
         }
         binding.cursorOverlay.hide()
         touchInjector.handle(client, cmd)
-        screenMirror.setPressed(touchInjector.isPressed)
     }
 
     private fun handleRemoteCommand(client: Any, cmd: JSONObject) {
         if (isDestroyed) return
-        screenMirror.poke()
         when (cmd.optString("type")) {
             "touch" -> handleTouch(client, cmd)
             "open_url" -> {

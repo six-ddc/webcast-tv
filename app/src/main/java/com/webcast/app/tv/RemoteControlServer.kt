@@ -12,7 +12,7 @@ import java.io.InputStreamReader
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 class RemoteControlServer(
@@ -22,14 +22,37 @@ class RemoteControlServer(
     private val onCommand: (client: Any, cmd: JSONObject) -> Unit,
     private val onClientCountChanged: (Int) -> Unit,
     private val onClientClosed: (client: Any) -> Unit,
-    private val onMirrorRequested: (watching: Boolean) -> Unit
-) {
+    private val onMirrorRequested: (watching: Boolean) -> Unit,
+    private val onFrameAcknowledged: () -> Unit
+) : ScreenStreamer.Output {
     companion object {
         private const val TAG = "RemoteControlServer"
     }
 
+    /** Tracks frames sent to one watching phone until it acknowledges them. */
+    private class Viewer {
+        private val sentAt = ArrayDeque<Long>()
+        @Volatile
+        var networkMs = 0
+            private set
+
+        val pending: Int
+            @Synchronized get() = sentAt.size
+
+        @Synchronized
+        fun onSent() {
+            sentAt.addLast(System.nanoTime())
+        }
+
+        @Synchronized
+        fun onAcknowledged() {
+            val sent = sentAt.removeFirstOrNull() ?: return
+            networkMs = ((System.nanoTime() - sent) / 1_000_000).toInt()
+        }
+    }
+
     private var wsServer: InternalWsServer? = null
-    private val mirrorClients = CopyOnWriteArraySet<WebSocket>()
+    private val viewers = ConcurrentHashMap<WebSocket, Viewer>()
     private var httpServerSocket: ServerSocket? = null
     private val httpExecutor = Executors.newCachedThreadPool()
     @Volatile
@@ -38,6 +61,7 @@ class RemoteControlServer(
     fun start() {
         val server = InternalWsServer(InetSocketAddress(wsPort))
         server.isReuseAddr = true
+        server.isTcpNoDelay = true
         server.start()
         wsServer = server
 
@@ -69,16 +93,29 @@ class RemoteControlServer(
         try { wsServer?.broadcast(state.toString()) } catch (_: Exception) {}
     }
 
-    /** False while a watching phone still has unsent data, so frames never pile up. */
-    fun canSendFrame(): Boolean = mirrorClients.none { it.hasBufferedData() }
+    override fun pendingFrames(): Int = viewers.values.maxOfOrNull { it.pending } ?: 0
 
-    fun sendFrame(jpeg: ByteArray) {
-        try { wsServer?.broadcast(jpeg, mirrorClients) } catch (_: Exception) {}
+    override fun networkMs(): Int = viewers.values.maxOfOrNull { it.networkMs } ?: 0
+
+    override fun sendMessage(message: JSONObject) {
+        val text = message.toString()
+        for (conn in viewers.keys) {
+            try { conn.send(text) } catch (_: Exception) {}
+        }
     }
 
-    private fun setMirrorClient(conn: WebSocket, watching: Boolean) {
-        val changed = if (watching) mirrorClients.add(conn) else mirrorClients.remove(conn)
-        if (changed || watching) onMirrorRequested(mirrorClients.isNotEmpty())
+    override fun sendFrame(frame: ByteArray) {
+        for ((conn, viewer) in viewers) {
+            viewer.onSent()
+            try { conn.send(frame) } catch (_: Exception) {}
+        }
+    }
+
+    private fun setViewer(conn: WebSocket, watching: Boolean) {
+        val removed = viewers.remove(conn) != null
+        if (watching) viewers[conn] = Viewer()
+        // Viewers that stay keep their stream when another one leaves.
+        if (watching || (removed && viewers.isEmpty())) onMirrorRequested(watching)
     }
 
     private fun handleHttpClient(socket: Socket) {
@@ -116,17 +153,20 @@ class RemoteControlServer(
             onCommand(conn, JSONObject().put("type", "request_state"))
         }
         override fun onClose(conn: WebSocket, code: Int, reason: String, remote: Boolean) {
-            setMirrorClient(conn, false)
+            setViewer(conn, false)
             onClientClosed(conn)
             onClientCountChanged(connections.size)
         }
         override fun onMessage(conn: WebSocket, message: String) {
             try {
                 val cmd = JSONObject(message)
-                if (cmd.optString("type") == "mirror") {
-                    setMirrorClient(conn, cmd.optBoolean("enabled", false))
-                } else {
-                    onCommand(conn, cmd)
+                when (cmd.optString("type")) {
+                    "mirror" -> setViewer(conn, cmd.optString("codec") == "h264")
+                    "mirror_ack" -> {
+                        viewers[conn]?.onAcknowledged()
+                        onFrameAcknowledged()
+                    }
+                    else -> onCommand(conn, cmd)
                 }
             } catch (_: Exception) {}
         }
