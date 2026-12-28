@@ -8,6 +8,7 @@ import android.text.format.Formatter
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
 import androidx.core.os.BundleCompat
 import androidx.core.widget.doAfterTextChanged
@@ -32,6 +33,10 @@ class PhoneRemoteActivity : RemoteActivity() {
     private var pendingUrl: String? = null
     private var pendingFiles: ArrayList<Uri>? = null
     private var tvState: JSONObject? = null
+
+    private val filePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) sendFiles(listOf(uri))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,6 +95,8 @@ class PhoneRemoteActivity : RemoteActivity() {
         binding.btnHistory.setOnClickListener { startActivity(Intent(this, HistoryActivity::class.java)) }
         binding.tvTrackpadHint.text = "看着电视操作"
 
+        // File managers often mislabel files, so every type stays selectable.
+        binding.btnPickFile.setOnClickListener { filePicker.launch(arrayOf("*/*")) }
         binding.etUrl.doAfterTextChanged { text ->
             binding.btnCastUrl.text = if (text.isNullOrBlank()) "粘贴" else "投屏"
         }
@@ -260,7 +267,7 @@ class PhoneRemoteActivity : RemoteActivity() {
         else -> emptyList()
     }
 
-    /** Sends shared files and opens the file on the TV if there is only one. */
+    /** Sends files and opens the file on the TV if there is only one. */
     private fun sendFiles(files: List<Uri>) {
         if (!wsClient.isConnected) {
             pendingFiles = ArrayList(files)
