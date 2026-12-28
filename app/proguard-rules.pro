@@ -1,0 +1,2 @@
+-keep class org.java_websocket.** { *; }
+-dontwarn okhttp3.**

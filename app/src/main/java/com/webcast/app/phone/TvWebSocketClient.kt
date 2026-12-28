@@ -1,0 +1,84 @@
+package com.webcast.app.phone
+
+import com.webcast.app.core.AppConfig
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
+class TvWebSocketClient(
+    private val onStatusChanged: (connected: Boolean, label: String) -> Unit,
+    private val onStateReceived: (JSONObject) -> Unit
+) {
+    private val client = OkHttpClient.Builder()
+        .pingInterval(15, TimeUnit.SECONDS)
+        .connectTimeout(4, TimeUnit.SECONDS)
+        .build()
+
+    private var webSocket: WebSocket? = null
+    @Volatile
+    var isConnected: Boolean = false
+        private set
+    @Volatile
+    var currentEndpoint: String? = null
+        private set
+
+    fun connect(hostPort: String, displayName: String? = null) {
+        val normalized = if (hostPort.contains(":")) hostPort else "$hostPort:${AppConfig.WS_PORT}"
+        if (isConnected && currentEndpoint == normalized) return
+        disconnect()
+        currentEndpoint = normalized
+        val labelName = displayName?.ifBlank { normalized } ?: normalized
+        val request = Request.Builder().url("ws://$normalized").build()
+        onStatusChanged(false, "正在连接 $labelName ...")
+
+        webSocket = client.newWebSocket(request, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                isConnected = true
+                onStatusChanged(true, "已连接 · $labelName")
+            }
+
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                try {
+                    val json = JSONObject(text)
+                    if (json.optString("type") == "state") onStateReceived(json)
+                } catch (_: Exception) {}
+            }
+
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                isConnected = false
+                onStatusChanged(false, "连接已断开，正在重连...")
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                isConnected = false
+                onStatusChanged(false, "正在搜寻局域网电视...")
+            }
+        })
+    }
+
+    fun disconnect() {
+        isConnected = false
+        currentEndpoint = null
+        webSocket?.close(1000, "Client disconnect")
+        webSocket = null
+    }
+
+    fun send(payload: JSONObject): Boolean = webSocket?.send(payload.toString()) == true
+
+    fun openUrl(url: String) = send(JSONObject().put("type", "open_url").put("url", url))
+    fun moveCursor(dx: Float, dy: Float) = send(JSONObject().put("type", "cursor_move").put("dx", dx).put("dy", dy))
+    fun clickCursor() = send(JSONObject().put("type", "cursor_click"))
+    fun rightClickCursor() = send(JSONObject().put("type", "cursor_right_click"))
+    fun startDrag() = send(JSONObject().put("type", "drag_start"))
+    fun endDrag() = send(JSONObject().put("type", "drag_end"))
+    fun scroll(dx: Float, dy: Float) = send(JSONObject().put("type", "scroll").put("dx", dx).put("dy", dy))
+    fun inputText(text: String, submit: Boolean) = send(
+        JSONObject().put("type", "input_text").put("text", text).put("submit", submit)
+    )
+    fun sendKey(key: String) = send(JSONObject().put("type", "key").put("key", key))
+    fun sendNav(action: String) = send(JSONObject().put("type", "nav").put("action", action))
+}
