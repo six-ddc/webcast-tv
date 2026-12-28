@@ -23,7 +23,7 @@ These are design mockups with sample content in Chinese. The app may look slight
 ## Features
 
 - **One APK, two modes**: it acts as the receiver on a TV and as the remote on a phone. You can also switch modes by hand.
-- **Automatic discovery**: the phone finds the TV over UDP broadcast and mDNS. If that fails, enter the TV's IP address. Phones without the app can scan the QR code on the TV to use the web remote.
+- **Automatic discovery**: the phone finds the TV over UDP broadcast and mDNS. If that fails, enter the TV's IP address. Phones without the app can scan the QR code on the TV to open the web remote.
 - **Live view control**: shows the TV picture on your phone in landscape and forwards your touches to the page. It suits 3D models, maps and other multi-touch pages.
   - The TV records its screen and streams it as H.264. Allow this once with the TV remote, and again each time the TV app restarts.
   - Choose between sharp (up to 1080p) and smooth (540p with lower latency). Zoom enlarges only the picture on your phone.
@@ -33,6 +33,10 @@ These are design mockups with sample content in Chinese. The app may look slight
   - Files are stored in the app's own folder and are removed when you uninstall the app. APKs are deleted after they install successfully.
   - The app always leaves 500 MB free on the TV. APK installs must be confirmed on the TV, and split packages (`.xapk`, `.apks`) are not supported.
   - Any device on the same network can send, list and delete files without pairing.
+- **Web remote**: open `http://<TV IP>:8765` in any browser on the same network. The page adapts to phones and computers.
+  - Drop files on it, or paste HTML code straight from an AI chat, and the TV opens the page. Sending a page with the same name replaces the old version.
+  - Cast `localhost` addresses to show a development server on your computer. The server must accept connections from the network, for example with `vite --host`.
+  - Control the TV page with your mouse and keyboard, or turn on the live view and click directly on the picture.
 - **History**: search, favorite and reopen the pages and files you have shown. History stays on the phone.
 - **Album**: browse the photos and videos on your phone and tap one to show it on the TV. Nothing is copied to the TV. Skip between items, turn pages automatically, and pause or seek videos. Keep the phone on Wi-Fi while casting.
 - **Share menu**: share something to WebCast TV from another app, and it goes to the right place:

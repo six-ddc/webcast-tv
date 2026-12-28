@@ -25,6 +25,7 @@ import com.webcast.app.R
 import com.webcast.app.core.AppConfig
 import com.webcast.app.core.AppMessage
 import com.webcast.app.core.NetworkUtils
+import com.webcast.app.core.WebAddress
 import com.webcast.app.core.padForSystemBars
 import com.webcast.app.databinding.ActivityTvReceiverBinding
 import com.webcast.app.discovery.LanDiscoveryResponder
@@ -342,9 +343,12 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
         sendNotice(AppMessage.PLAYBACK_FAILED, name)
     }
 
+    private fun hostOf(client: Any): String? =
+        (client as? WebSocket)?.remoteSocketAddress?.address?.hostAddress
+
     private fun showAlbum(client: Any, cmd: JSONObject) {
         // The address comes from the connection itself, so a phone can only offer its own files.
-        val host = (client as? WebSocket)?.remoteSocketAddress?.address?.hostAddress ?: return
+        val host = hostOf(client) ?: return
         setOverlayVisible(false)
         albumPlayer.show(host, cmd)
     }
@@ -407,11 +411,21 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
             "touch" -> handleTouch(client, cmd)
             "open_url" -> {
                 val rawUrl = cmd.optString("url").trim()
-                if (rawUrl.isNotEmpty()) openUrl(normalizeUrl(rawUrl))
+                if (rawUrl.isNotEmpty()) {
+                    openUrl(WebAddress.resolveLocalhost(WebAddress.complete(rawUrl), hostOf(client)))
+                }
             }
             "album_show" -> showAlbum(client, cmd)
             "album_control" -> controlAlbum(cmd)
             "cursor_move" -> inputBridge.moveCursor(
+                cmd.optDouble("dx", 0.0).toFloat(),
+                cmd.optDouble("dy", 0.0).toFloat()
+            )
+            "cursor_to" -> inputBridge.moveCursorTo(
+                cmd.optDouble("x", 0.0).toFloat(),
+                cmd.optDouble("y", 0.0).toFloat()
+            )
+            "wheel" -> inputBridge.turnWheel(
                 cmd.optDouble("dx", 0.0).toFloat(),
                 cmd.optDouble("dy", 0.0).toFloat()
             )
@@ -426,6 +440,10 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
             "input_text" -> {
                 val text = cmd.optString("text", "")
                 if (text.isNotEmpty()) inputBridge.injectText(text, cmd.optBoolean("submit", false))
+            }
+            "type" -> {
+                val text = cmd.optString("text")
+                if (text.isNotEmpty()) inputBridge.typeText(text)
             }
             "key" -> {
                 val keyName = cmd.optString("key", "")
@@ -481,12 +499,6 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
             put("zoom", zoomPercent)
         }
         server.broadcast(state)
-    }
-
-    private fun normalizeUrl(input: String): String = when {
-        input.startsWith("http://", ignoreCase = true) -> input
-        input.startsWith("https://", ignoreCase = true) -> input
-        else -> "https://$input"
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {

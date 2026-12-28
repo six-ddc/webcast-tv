@@ -27,6 +27,7 @@
     #move { flex:1; white-space:pre-line; display:flex; align-items:flex-end; padding:20px; }
     #wheel { width:60px; padding:16px 0; text-align:center; font-size:13px; background:repeating-linear-gradient(transparent 0 20px,#7d8589 20px 22px) center/14px 100% no-repeat var(--key); }
     #wheel span { background:var(--key); padding:4px 8px; }
+    #right { flex:1; display:flex; flex-direction:column; gap:12px; }
     .mouse { display:grid; grid-template-columns:1fr 1fr; gap:3px; margin-top:-9px; }
     .mouse button { height:58px; background:var(--key); border-radius:8px 8px 8px 24px; font-weight:500; }
     .mouse button + button { border-radius:8px 8px 24px 8px; }
@@ -35,26 +36,92 @@
     .file { display:flex; align-items:center; gap:12px; min-height:44px; }
     .file button { flex:none; height:44px; padding:0 16px; border-radius:14px; background:var(--key); font-size:15px; font-weight:700; }
     #fileMsg { flex:1; min-width:0; overflow-wrap:anywhere; }
-    #fileAct { background:var(--accent); color:var(--ink); }
+    #bar { height:4px; border-radius:2px; background:var(--key2); overflow:hidden; }
+    #bar i { display:block; height:100%; width:0; background:var(--accent); }
+    #files h2 { display:flex; align-items:baseline; gap:12px; margin:8px 0 4px; font-size:16px; }
+    #files h2 span { font-weight:400; }
+    #list { margin:0; padding:0; list-style:none; }
+    #list li { display:flex; align-items:center; gap:12px; min-height:60px; border-bottom:1px solid var(--line); }
+    #list li:last-child { border:0; }
+    #list .name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
+    #list button { flex:none; height:40px; padding:0 14px; border-radius:12px; background:var(--key); font-size:14px; font-weight:700; }
+    #list button.plain { background:none; color:var(--muted); font-weight:400; padding:0 4px; }
+    #drop, #control { display:none; }
+
+    nav #liveBtn { width:auto; margin-right:11px; padding:0 14px; border-radius:14px; background:var(--key); font-size:15px; font-weight:700; }
+    nav #liveBtn[aria-pressed=true] { background:var(--accent); color:var(--ink); }
+    #live { display:none; position:relative; aspect-ratio:16 / 9; overflow:hidden; border-radius:12px; background:#17191a; touch-action:none; user-select:none; -webkit-user-select:none; }
+    #screen { width:100%; height:100%; display:block; object-fit:contain; pointer-events:none; }
+    #liveStatus { position:absolute; inset:0; margin:0; padding:20px; display:grid; place-items:center; text-align:center; white-space:pre-line; color:var(--muted); pointer-events:none; }
+    #liveStatus:empty { display:none; }
+    #fullBtn { position:absolute; right:10px; bottom:10px; width:40px; height:40px; display:grid; place-items:center; border-radius:12px; background:#26292bcc; }
+    #live:fullscreen { border-radius:0; aspect-ratio:auto; }
+    body.live #live { display:block; }
+    body.live #right { flex:none; }
+    body.live #pad, body.live .mouse { display:none; }
+
+    /* The input device decides how the TV is controlled and how files are chosen. */
+    @media (pointer:fine) {
+      #move, #wheel, .mouse, #fileBtn { display:none; }
+      #control { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:24px; text-align:center; font-size:15px; }
+      #control strong { font-size:18px; }
+      #pad { border-radius:24px; cursor:pointer; }
+      #pad.active { outline:3px solid var(--accent); cursor:none; }
+      #drop { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:28px; text-align:center; border-radius:24px; background:var(--raised); border:2px dashed #6d7579; }
+      #drop.over { border-color:var(--accent); background:var(--key); }
+      #drop strong { font-size:20px; line-height:28px; }
+      #drop p { margin:0; max-width:46ch; }
+      #drop button { margin-top:8px; height:44px; padding:0 20px; border-radius:14px; background:var(--accent); color:var(--ink); font-weight:700; }
+      button:hover { filter:brightness(1.12); }
+    }
+
+    /* The width decides the layout: wide windows send on the left and control on the right. */
+    @media (min-width:860px) {
+      body { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); grid-template-rows:auto auto auto auto minmax(0,1fr); column-gap:32px; row-gap:16px; width:100%; max-width:1240px; margin:0 auto; padding:24px 32px 32px; }
+      header { grid-column:1 / -1; }
+      h1 { font-size:20px; }
+      #url { grid-column:1; grid-row:2; }
+      nav { grid-column:2; grid-row:2; align-items:center; margin:0; justify-content:flex-start; gap:12px; }
+      nav button { border-radius:14px; background:var(--key); }
+      nav #liveBtn { margin:0 0 0 auto; }
+      #drop { grid-column:1; grid-row:3; min-height:220px; }
+      .file { grid-column:1; grid-row:4; }
+      #files { grid-column:1; grid-row:5; }
+      #right { grid-column:2; grid-row:3 / 6; }
+      body.live { max-width:1720px; grid-template-columns:minmax(300px,1fr) minmax(0,2.4fr); }
+      body.live #right { justify-content:flex-start; }
+    }
+    @media (min-width:860px) and (min-height:680px) {
+      body { height:100vh; }
+      #files { display:flex; flex-direction:column; min-height:0; }
+      #list { overflow-y:auto; min-height:0; }
+      #right { min-height:0; }
+    }
   </style>
 </head>
 <body>
   <header><span id="dot"></span><h1 id="title">WebCast TV</h1><span id="st" class="muted">{{status_connecting}}</span></header>
-  <form class="field" onsubmit="castUrl(); return false;"><input id="urlInput" type="text" inputmode="url" autocapitalize="off" aria-label="{{url_label}}" placeholder="{{url_hint}}" /><button>{{cast}}</button></form>
+  <form id="url" class="field" onsubmit="castUrl(); return false;"><input id="urlInput" type="text" inputmode="url" autocapitalize="off" aria-label="{{url_label}}" placeholder="{{url_hint}}" /><button>{{cast}}</button></form>
   <nav>
     <button aria-label="{{nav_back}}" onclick="nav('back')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"></path></svg></button>
     <button aria-label="{{nav_forward}}" onclick="nav('forward')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button>
     <button aria-label="{{nav_reload}}" onclick="nav('reload')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"></path></svg></button>
     <button aria-label="{{web_toggle_start}}" onclick="nav('toggle_pairing')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 5h18v12H3zM8 21h8"></path></svg></button>
+    <button id="liveBtn" aria-pressed="false" onclick="setLive(!live)">{{web_live_view}}</button>
   </nav>
-  <div id="pad"><div id="move" class="muted">{{trackpad_help}}</div><div id="wheel"><span>{{scroll}}</span></div></div>
+  <section id="drop"><strong id="dropTitle">{{web_drop_title}}</strong><p id="dropHint" class="muted">{{web_drop_hint}}</p><button onclick="pickFile()">{{web_choose_file}}</button></section>
+  <div id="right">
+  <div id="live" tabindex="0" aria-label="{{web_live_view}}"><video id="screen" muted playsinline></video><p id="liveStatus" role="status"></p><button id="fullBtn" aria-label="{{web_full_screen}}" onclick="toggleFull()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"></path></svg></button></div>
+  <div id="pad"><div id="control"><strong>{{web_control_title}}</strong><span id="controlHint" class="muted">{{web_control_start}}</span></div><div id="move" class="muted">{{trackpad_help}}</div><div id="wheel"><span>{{scroll}}</span></div></div>
   <div class="mouse"><button onclick="send({type:'cursor_click'})">{{mouse_left}}</button><button onclick="send({type:'cursor_right_click'})">{{mouse_right}}</button></div>
   <div class="keys">
     <button aria-label="{{key_left}}" onclick="key('ArrowLeft')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"></path></svg></button><button aria-label="{{key_up}}" onclick="key('ArrowUp')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 15l6-6 6 6"></path></svg></button><button aria-label="{{key_down}}" onclick="key('ArrowDown')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 9l6 6 6-6"></path></svg></button><button aria-label="{{key_right}}" onclick="key('ArrowRight')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button><button onclick="key('Space')">{{key_space}}</button><button onclick="key('Backspace')">{{key_backspace}}</button><button onclick="key('Escape')">Esc</button>
   </div>
   <form class="field" onsubmit="sendText(); return false;"><input id="textInput" type="text" aria-label="{{text_hint}}" placeholder="{{text_hint}}" /><button>{{send}}</button></form>
-  <div class="file"><button id="fileBtn" onclick="pickFile()">{{web_send_file}}</button><span id="fileMsg" class="muted" role="status">{{web_files_hint}}</span><button id="fileAct" hidden></button></div>
-  <input id="fileInput" type="file" hidden onchange="uploadFile(this.files[0]); this.value='';" />
+  </div>
+  <div class="file"><button id="fileBtn" onclick="pickFile()">{{web_send_file}}</button><span id="fileMsg" class="muted" role="status">{{web_files_hint}}</span><button id="fileCancel" hidden onclick="xhr && xhr.abort()">{{cancel}}</button></div>
+  <section id="files"><h2>{{tv_files}} <span id="free" class="muted"></span></h2><div id="bar" hidden><i></i></div><ul id="list"></ul></section>
+  <input id="fileInput" type="file" hidden onchange="sendFiles([...this.files]); this.value='';" />
 
   <script>
     const $ = id => document.getElementById(id);
@@ -66,60 +133,67 @@
     let ws;
     function connect() {
       ws = new WebSocket(`ws://${location.hostname}:__WS_PORT__`);
-      ws.onopen = () => { $('dot').classList.add('ok'); $('st').textContent = TEXT.connected; };
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => { $('dot').classList.add('ok'); $('st').textContent = TEXT.connected; refreshFiles(); if (live) startLive(); };
       ws.onclose = () => { $('dot').classList.remove('ok'); $('st').textContent = TEXT.reconnecting; setTimeout(connect, 1500); };
       ws.onmessage = e => {
+        if (typeof e.data !== 'string') { send({ type: 'mirror_ack' }); if (player) player.push(new Uint8Array(e.data)); return; }
         let m; try { m = JSON.parse(e.data); } catch (err) { return; }
         if (m.type === 'state') $('title').textContent = m.title || 'WebCast TV';
+        if (live && m.type === 'mirror_config') { const p = player = createPlayer(m); if (!p) sayLive('{{web_live_unsupported}}'); }
+        if (live && m.type === 'mirror_status') sayLive(LIVE_STATUS[m.status] || LIVE_STATUS.error);
+        if (m.type === 'files_changed') refreshFiles();
         if (m.type === 'notice') $('fileMsg').textContent = describe(m, 'message');
       };
     }
     function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
     function nav(action) { send({ type: 'nav', action }); }
     function key(k) { send({ type: 'key', key: k }); }
-    function castUrl() { const el = $('urlInput'); if (el.value.trim()) { send({ type: 'open_url', url: el.value.trim() }); el.blur(); } }
+    function castUrl() { const el = $('urlInput'); if (el.value.trim()) { openUrl(el.value.trim()); el.blur(); } }
+    function openUrl(url) { send({ type: 'open_url', url }); }
     function sendText() { const el = $('textInput'); if (el.value) { send({ type: 'input_text', text: el.value, submit: true }); el.value = ''; } else key('Enter'); }
 
-    // Only the first finger counts, and where it lands decides between moving and scrolling.
+    // Touch: only the first finger counts, and where it lands decides between moving and scrolling.
     const SLOP = 8, HOLD_MS = 400;
-    let finger = null;
-    const find = list => [...list].find(t => finger && t.identifier === finger.id);
-    let rolling = 0;
-    $('pad').addEventListener('touchstart', e => {
+    const pad = $('pad');
+    let finger = null, rolling = 0;
+    pad.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && startControl()) return;
+      if (finger || e.button > 0) return;
       e.preventDefault();
-      if (finger) return;
       cancelAnimationFrame(rolling);
-      const t = e.changedTouches[0];
-      finger = { id: t.identifier, wheel: $('wheel').contains(t.target), sx: t.clientX, sy: t.clientY, x: t.clientX, y: t.clientY, moved: false, drag: false, v: 0, at: e.timeStamp };
+      pad.setPointerCapture(e.pointerId);
+      finger = { id: e.pointerId, wheel: $('wheel').contains(e.target), sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, moved: false, drag: false, v: 0, at: e.timeStamp };
       if (!finger.wheel) finger.hold = setTimeout(() => { finger.drag = true; if (navigator.vibrate) navigator.vibrate(20); send({ type: 'drag_start' }); }, HOLD_MS);
-    }, { passive: false });
-    $('pad').addEventListener('touchmove', e => {
-      e.preventDefault();
-      const t = find(e.changedTouches); if (!t) return;
+    });
+    pad.addEventListener('pointermove', e => {
       const f = finger;
+      if (!f || f.id !== e.pointerId) return;
       if (f.wheel) {
-        const dy = f.y - t.clientY, dt = Math.max(1, e.timeStamp - f.at);
-        f.v = 0.6 * f.v + 0.4 * dy / dt; f.y = t.clientY; f.at = e.timeStamp;
+        const dy = f.y - e.clientY, dt = Math.max(1, e.timeStamp - f.at);
+        f.v = 0.6 * f.v + 0.4 * dy / dt; f.y = e.clientY; f.at = e.timeStamp;
         send({ type: 'scroll', dx: 0, dy: dy * 1.6 });
         return;
       }
       if (!f.moved && !f.drag) {
-        if (Math.hypot(t.clientX - f.sx, t.clientY - f.sy) <= SLOP) return;
-        f.moved = true; clearTimeout(f.hold); f.x = t.clientX; f.y = t.clientY; return;
+        if (Math.hypot(e.clientX - f.sx, e.clientY - f.sy) <= SLOP) return;
+        f.moved = true; clearTimeout(f.hold); f.x = e.clientX; f.y = e.clientY; return;
       }
-      const dx = t.clientX - f.x, dy = t.clientY - f.y, gain = Math.min(4.5, 1.8 + Math.hypot(dx, dy) / 6);
-      f.x = t.clientX; f.y = t.clientY;
+      const dx = e.clientX - f.x, dy = e.clientY - f.y, gain = Math.min(4.5, 1.8 + Math.hypot(dx, dy) / 6);
+      f.x = e.clientX; f.y = e.clientY;
       send({ type: 'cursor_move', dx: dx * gain, dy: dy * gain });
-    }, { passive: false });
+    });
     function lift(e, cancelled) {
-      if (!find(e.changedTouches)) return;
-      const f = finger; finger = null; clearTimeout(f.hold);
+      const f = finger;
+      if (!f || f.id !== e.pointerId) return;
+      finger = null; clearTimeout(f.hold);
       if (f.wheel) { if (!cancelled && e.timeStamp - f.at < 60) roll(f.v); }
       else if (f.drag) send({ type: 'drag_end' });
       else if (!f.moved && !cancelled) send({ type: 'cursor_click' });
     }
-    $('pad').addEventListener('touchend', e => lift(e, false));
-    $('pad').addEventListener('touchcancel', e => lift(e, true));
+    pad.addEventListener('pointerup', e => lift(e, false));
+    pad.addEventListener('pointercancel', e => lift(e, true));
+    pad.addEventListener('contextmenu', e => e.preventDefault());
     function roll(v) {
       let last = performance.now();
       const step = now => {
@@ -131,39 +205,374 @@
       rolling = requestAnimationFrame(step);
     }
 
-    let xhr = null;
+    // Computers: after a click on the pad, the mouse and keyboard belong to the TV until Esc.
+    const KEYS = { Enter: 'Enter', Backspace: 'Backspace', Tab: 'Tab', ' ': 'Space', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', PageUp: 'PageUp', PageDown: 'PageDown' };
+    const hasMouse = matchMedia('(pointer:fine)');
+    // Without pointer lock the mouse still works, but only while it is over the pad.
+    let unlocked = false;
+    const controlling = () => unlocked || document.pointerLockElement === pad;
+    let press = null, moveX = 0, moveY = 0, moveFrame = 0;
+    function startControl() {
+      if (!hasMouse.matches) return false;
+      if (!controlling()) {
+        if (document.activeElement) document.activeElement.blur();
+        const result = pad.requestPointerLock ? pad.requestPointerLock() : null;
+        if (result && result.catch) result.catch(startUnlocked); else if (!pad.requestPointerLock) setTimeout(startUnlocked);
+      }
+      return true;
+    }
+    function flushMove() {
+      moveFrame = 0;
+      if (moveX || moveY) send({ type: 'cursor_move', dx: moveX, dy: moveY });
+      moveX = moveY = 0;
+    }
+    function endPress() { if (press && press.drag) send({ type: 'drag_end' }); press = null; }
+    function startUnlocked() { unlocked = true; showControl(); }
+    function stopUnlocked() { if (unlocked) { unlocked = false; showControl(); } }
+    document.addEventListener('pointerlockchange', showControl);
+    document.addEventListener('pointerlockerror', startUnlocked);
+    addEventListener('blur', stopUnlocked);
+    function showControl() {
+      const on = controlling();
+      pad.classList.toggle('active', on);
+      $('controlHint').textContent = on ? '{{web_control_active}}' : '{{web_control_start}}';
+      if (!on) endPress();
+    }
+    document.addEventListener('mousemove', e => {
+      if (!controlling() || (unlocked && !press && !pad.contains(e.target))) return;
+      if (press && !press.drag) {
+        press.distance += Math.hypot(e.movementX, e.movementY);
+        if (press.distance > 4) { flushMove(); press.drag = true; send({ type: 'drag_start' }); }
+      }
+      moveX += e.movementX; moveY += e.movementY;
+      if (!moveFrame) moveFrame = requestAnimationFrame(flushMove);
+    });
+    document.addEventListener('mousedown', e => {
+      if (!controlling()) return;
+      if (unlocked && !pad.contains(e.target)) { stopUnlocked(); return; }
+      e.preventDefault();
+      if (e.button === 0) press = { distance: 0, drag: false };
+      if (e.button === 2) { flushMove(); send({ type: 'cursor_right_click' }); }
+    });
+    document.addEventListener('mouseup', e => {
+      if (e.button !== 0 || !press) return;
+      flushMove();
+      if (!press.drag) send({ type: 'cursor_click' });
+      endPress();
+    });
+    document.addEventListener('wheel', e => {
+      if (!controlling()) return;
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 32 : 1;
+      send({ type: 'wheel', dx: e.deltaX * unit, dy: e.deltaY * unit });
+    }, { passive: false });
+    document.addEventListener('keydown', e => {
+      const onLive = document.activeElement === $('live');
+      if (!(controlling() || onLive) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape') { stopUnlocked(); $('live').blur(); return; }
+      if (KEYS[e.key]) key(KEYS[e.key]);
+      else if ([...e.key].length === 1) send({ type: 'type', text: e.key });
+      else return;
+      e.preventDefault();
+    });
+
+    // ---------- live view ----------
+    const LIVE_STATUS = { need_permission: `{{mirror_need_permission}}`, denied: `{{mirror_denied}}`, unsupported: `{{mirror_unsupported}}`, stopped: `{{mirror_stopped}}`, error: `{{mirror_error}}` };
+    const MediaSourceType = window.MediaSource || window.ManagedMediaSource;
+    let live = false, player = null;
+    const sayLive = text => { $('liveStatus').textContent = text; };
+    function setLive(on) {
+      live = on;
+      document.body.classList.toggle('live', on);
+      $('liveBtn').setAttribute('aria-pressed', on);
+      if (on) startLive(); else stopLive();
+    }
+    function startLive() {
+      stopPlayer();
+      if (!MediaSourceType) { sayLive('{{web_live_unsupported}}'); return; }
+      sayLive('{{mirror_loading}}');
+      send({ type: 'mirror', codec: 'h264', fast: false });
+    }
+    function stopLive() { send({ type: 'mirror', codec: 'off' }); stopPlayer(); if (document.fullscreenElement) document.exitFullscreen(); }
+    function stopPlayer() { if (player) player.close(); player = null; }
+    function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else if ($('live').requestFullscreen) $('live').requestFullscreen(); }
+    // A hidden tab would only make the TV record for nobody.
+    document.addEventListener('visibilitychange', () => { if (live) document.hidden ? send({ type: 'mirror', codec: 'off' }) : startLive(); });
+
+    // Wraps each H.264 frame in a fragment of MP4, the format that browsers play from a script.
+    const Mp4 = (() => {
+      const join = parts => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out; };
+      const u16 = n => [n >> 8 & 255, n & 255], u32 = n => [n >>> 24, n >> 16 & 255, n >> 8 & 255, n & 255], zero = n => new Array(n).fill(0), ascii = t => [...t].map(c => c.charCodeAt(0));
+      const box = (type, ...content) => { const body = join(content.map(c => c instanceof Uint8Array ? c : Uint8Array.from(c))); return join([Uint8Array.from([...u32(body.length + 8), ...ascii(type)]), body]); };
+      const MATRIX = [1, 0, 0, 0, 1, 0, 0, 0, 0x4000].flatMap((n, i) => i === 8 ? u32(0x40000000) : u32(n << 16));
+      const TIMESCALE = 1000;
+      function units(data) {
+        const starts = [];
+        for (let i = 0; i + 2 < data.length; i++) if (data[i] === 0 && data[i + 1] === 0 && data[i + 2] === 1) { starts.push(i); i += 2; }
+        return starts.map((start, n) => {
+          let end = n + 1 < starts.length ? starts[n + 1] : data.length;
+          while (end > start + 3 && data[end - 1] === 0) end--;
+          return data.subarray(start + 3, end);
+        });
+      }
+      function init(sps, pps, width, height) {
+        const avcC = box('avcC', [1, sps[1], sps[2], sps[3], 255, 225, ...u16(sps.length)], sps, [1, ...u16(pps.length)], pps);
+        const avc1 = box('avc1', [...zero(6), 0, 1, ...zero(16), ...u16(width), ...u16(height), 0, 72, 0, 0, 0, 72, 0, 0, ...zero(4), 0, 1, ...zero(32), 0, 24, 255, 255], avcC);
+        const stbl = box('stbl', box('stsd', [...zero(4), ...u32(1)], avc1), box('stts', zero(8)), box('stsc', zero(8)), box('stsz', zero(12)), box('stco', zero(8)));
+        const minf = box('minf', box('vmhd', [0, 0, 0, 1, ...zero(8)]), box('dinf', box('dref', [...zero(4), ...u32(1)], box('url ', [0, 0, 0, 1]))), stbl);
+        const mdia = box('mdia', box('mdhd', [...zero(12), ...u32(TIMESCALE), ...zero(4), 0x55, 0xc4, 0, 0]), box('hdlr', [...zero(8), ...ascii('vide'), ...zero(13)]), minf);
+        const tkhd = box('tkhd', [0, 0, 0, 3, ...zero(8), ...u32(1), ...zero(24), ...MATRIX, ...u32(width * 65536), ...u32(height * 65536)]);
+        const mvhd = box('mvhd', [...zero(12), ...u32(TIMESCALE), ...zero(4), ...u32(65536), 1, 0, ...zero(10), ...MATRIX, ...zero(24), ...u32(2)]);
+        return join([box('ftyp', ascii('isom'), u32(1), ascii('isomiso5avc1')), box('moov', mvhd, box('trak', tkhd, mdia), box('mvex', box('trex', [...zero(4), ...u32(1), ...u32(1), ...zero(12)])))]);
+      }
+      function fragment(sequence, time, duration, isKey, nals) {
+        const payload = join(nals.flatMap(n => [Uint8Array.from(u32(n.length)), n]));
+        const moof = offset => box('moof', box('mfhd', [...zero(4), ...u32(sequence)]), box('traf',
+          box('tfhd', [0, 2, 0, 0, ...u32(1)]),
+          box('tfdt', [1, 0, 0, 0, ...u32(Math.floor(time / 4294967296)), ...u32(time % 4294967296)]),
+          box('trun', [0, 0, 7, 1, ...u32(1), ...u32(offset), ...u32(duration), ...u32(payload.length), ...u32(isKey ? 0x02000000 : 0x01010000)])));
+        return join([moof(moof(0).length + 8), box('mdat', payload)]);
+      }
+      return { join, units, init, fragment };
+    })();
+
+    function createPlayer(config) {
+      stopPlayer();
+      const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+      const headers = [...Mp4.units(bytes(config.csd0)), ...Mp4.units(bytes(config.csd1))];
+      const sps = headers.find(n => (n[0] & 31) === 7), pps = headers.find(n => (n[0] & 31) === 8);
+      if (!sps || !pps) return null;
+      const type = 'video/mp4; codecs="avc1.' + [...sps.subarray(1, 4)].map(b => b.toString(16).padStart(2, '0')).join('') + '"';
+      if (!MediaSourceType.isTypeSupported(type)) return null;
+      const FRAME_MS = 33, video = $('screen'), source = new MediaSourceType(), queue = [Mp4.init(sps, pps, config.width, config.height)];
+      const objectUrl = URL.createObjectURL(source);
+      let buffer = null, sequence = 0, time = 0, waitingForKey = true, closed = false;
+      function next() {
+        if (closed || !buffer || buffer.updating) return;
+        const ranges = buffer.buffered;
+        if (ranges.length) {
+          const end = ranges.end(ranges.length - 1);
+          // Stay close to the newest frame, because delay matters more here than smoothness.
+          if (end - video.currentTime > 0.2) video.currentTime = end - 0.04;
+          if (video.currentTime - ranges.start(0) > 20) { buffer.remove(0, video.currentTime - 5); return; }
+        }
+        if (!queue.length) return;
+        try { buffer.appendBuffer(queue.length > 1 ? Mp4.join(queue.splice(0)) : queue.shift()); } catch (e) { fail(); }
+      }
+      function fail() { if (!closed) sayLive('{{web_live_unsupported}}'); }
+      source.addEventListener('sourceopen', () => {
+        if (closed || buffer) return;
+        buffer = source.addSourceBuffer(type);
+        buffer.addEventListener('updateend', next);
+        buffer.addEventListener('error', fail);
+        next();
+      });
+      video.disableRemotePlayback = true;
+      video.onerror = () => fail();
+      video.onplaying = video.onloadeddata = () => sayLive('');
+      video.src = objectUrl;
+      video.play().catch(() => {});
+      return {
+        push(frame) {
+          const isKey = frame[0] === 1;
+          if (waitingForKey && !isKey) return;
+          waitingForKey = false;
+          const nals = Mp4.units(frame.subarray(1)).filter(n => ![7, 8, 9].includes(n[0] & 31));
+          if (!nals.length) return;
+          queue.push(Mp4.fragment(++sequence, time, FRAME_MS, isKey, nals));
+          time += FRAME_MS;
+          next();
+        },
+        close() { closed = true; video.onerror = video.onplaying = video.onloadeddata = null; video.removeAttribute('src'); video.load(); URL.revokeObjectURL(objectUrl); }
+      };
+    }
+
+    // The picture is letterboxed inside the element, so positions are fractions of the picture itself.
+    const stage = $('live');
+    function place(e) {
+      const box = stage.getBoundingClientRect(), video = $('screen'), ratio = (video.videoWidth || 16) / (video.videoHeight || 9);
+      const width = Math.min(box.width, box.height * ratio), height = width / ratio;
+      const limit = n => Math.min(1, Math.max(0, n));
+      return { x: limit((e.clientX - box.left - (box.width - width) / 2) / width), y: limit((e.clientY - box.top - (box.height - height) / 2) / height) };
+    }
+    const fingers = new Map();
+    let touchStart = 0, touchFrame = 0, hoverFrame = 0, hover = null, mouse = null;
+    function sendTouch(action, index = 0) {
+      send({ type: 'touch', action, index, t: Math.round(performance.now() - touchStart), pointers: [...fingers.values()] });
+    }
+    function flushTouch() { if (touchFrame) { cancelAnimationFrame(touchFrame); touchFrame = 0; sendTouch('move'); } }
+    function flushHover() { if (hoverFrame) cancelAnimationFrame(hoverFrame); hoverFrame = 0; if (hover) send({ type: 'cursor_to', ...hover }); hover = null; }
+    stage.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      e.preventDefault(); stage.focus(); stage.setPointerCapture(e.pointerId);
+      if (e.pointerType === 'mouse') {
+        hover = place(e); flushHover();
+        if (e.button === 0) mouse = { x: e.clientX, y: e.clientY, drag: false };
+        if (e.button === 2) send({ type: 'cursor_right_click' });
+        return;
+      }
+      flushTouch();
+      const used = [...fingers.values()].map(f => f.id), id = [...Array(10).keys()].find(n => !used.includes(n));
+      if (id === undefined) return;
+      if (!fingers.size) touchStart = performance.now();
+      fingers.set(e.pointerId, { id, ...place(e) });
+      sendTouch(fingers.size === 1 ? 'down' : 'pointer_down', fingers.size - 1);
+    });
+    stage.addEventListener('pointermove', e => {
+      if (e.pointerType === 'mouse') {
+        if (mouse && !mouse.drag && Math.hypot(e.clientX - mouse.x, e.clientY - mouse.y) > 4) { mouse.drag = true; send({ type: 'drag_start' }); }
+        hover = place(e);
+        if (!hoverFrame) hoverFrame = requestAnimationFrame(flushHover);
+        return;
+      }
+      const f = fingers.get(e.pointerId);
+      if (!f) return;
+      Object.assign(f, place(e));
+      if (!touchFrame) touchFrame = requestAnimationFrame(() => { touchFrame = 0; sendTouch('move'); });
+    });
+    function endTouch(e, cancelled) {
+      if (e.pointerType === 'mouse') {
+        if (!mouse || e.button > 0) return;
+        flushHover();
+        send({ type: mouse.drag ? 'drag_end' : 'cursor_click' });
+        mouse = null;
+        return;
+      }
+      if (!fingers.has(e.pointerId)) return;
+      flushTouch();
+      if (cancelled) { sendTouch('cancel'); fingers.clear(); return; }
+      const index = [...fingers.keys()].indexOf(e.pointerId);
+      sendTouch(fingers.size === 1 ? 'up' : 'pointer_up', index);
+      fingers.delete(e.pointerId);
+    }
+    stage.addEventListener('pointerup', e => endTouch(e, false));
+    stage.addEventListener('pointercancel', e => endTouch(e, true));
+    stage.addEventListener('contextmenu', e => e.preventDefault());
+    stage.addEventListener('wheel', e => {
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 32 : 1;
+      hover = place(e); flushHover();
+      send({ type: 'wheel', dx: e.deltaX * unit, dy: e.deltaY * unit });
+    }, { passive: false });
+
+    let xhr = null, sending = false;
+    const waiting = [];
     function pickFile() { if (xhr) xhr.abort(); else $('fileInput').click(); }
-    function post(path, body, onProgress) {
+    function request(method, path, body, onProgress) {
       return new Promise((resolve, reject) => {
         const x = new XMLHttpRequest();
         if (onProgress) { xhr = x; x.upload.onprogress = onProgress; }
-        x.open('POST', path);
+        x.open(method, path);
         x.setRequestHeader('X-WebCast', '1');
-        x.onload = () => { let r; try { r = JSON.parse(x.responseText); } catch (e) { return reject(MESSAGES.tv_failed); } r.error ? reject(describe(r, 'error')) : resolve(r); };
+        x.onload = () => { let r; try { r = JSON.parse(x.responseText); } catch (e) { return reject(MESSAGES.tv_failed); } 'error' in r ? reject(describe(r, 'error')) : resolve(r); };
         x.onerror = () => reject(MESSAGES.tv_unreachable);
         x.onabort = () => reject(TEXT.canceled);
         x.send(body || '');
       });
     }
+    const post = (path, body, onProgress) => request('POST', path, body, onProgress);
+    const say = text => { $('fileMsg').textContent = text; };
     const ACTIONS = { apk: ['{{install}}', 'install'], web: ['{{open}}', 'open'], image: ['{{view}}', 'open'], video: ['{{play}}', 'open'] };
-    async function uploadFile(file) {
-      if (!file) return;
+    async function act(file) {
+      const action = ACTIONS[file.kind][1];
+      try {
+        await post(`/files/${action}?name=${encodeURIComponent(file.name)}`);
+        if (action === 'open') say('{{opened_on_tv}}');
+      } catch (message) { say(message); }
+    }
+
+    // One file opens right away. Several are only saved, because the TV shows one thing at a time.
+    async function sendFiles(files) {
+      waiting.push(...files.map(file => ({ file, open: files.length === 1 })));
+      if (sending) return;
+      sending = true;
+      while (waiting.length) await sendFile(waiting.shift());
+      sending = false;
+    }
+    async function sendFile({ file, open }) {
       const name = encodeURIComponent(file.name);
-      $('fileAct').hidden = true;
       try {
         await post(`/files/check?name=${name}&size=${file.size}`);
         $('fileBtn').textContent = '{{cancel}}';
-        const sent = await post(`/files?name=${name}`, file, e => { $('fileMsg').textContent = fill(TEXT.percent, file.name, Math.floor(e.loaded * 100 / e.total)); });
-        $('fileMsg').textContent = fill(TEXT.sent, sent.file.name);
-        const action = ACTIONS[sent.file.kind];
-        if (action) {
-          $('fileAct').textContent = action[0];
-          $('fileAct').hidden = false;
-          $('fileAct').onclick = () => post(`/files/${action[1]}?name=${encodeURIComponent(sent.file.name)}`).catch(m => { $('fileMsg').textContent = m; });
-        }
-      } catch (message) { $('fileMsg').textContent = message; }
+        if (hasMouse.matches) $('fileCancel').hidden = false;
+        $('bar').hidden = false;
+        // Sending a page again replaces it, so trying out new versions leaves no copies behind.
+        const replace = /\.x?html?$/i.test(file.name) ? '&replace=1' : '';
+        const sent = (await post(`/files?name=${name}${replace}`, file, e => {
+          const percent = Math.floor(e.loaded * 100 / e.total);
+          $('bar').firstChild.style.width = percent + '%';
+          say(fill(TEXT.percent, file.name, percent));
+        })).file;
+        say(fill(TEXT.sent, sent.name));
+        if (open && ACTIONS[sent.kind] && sent.kind !== 'apk') await act(sent);
+      } catch (message) { say(message); }
       xhr = null;
       $('fileBtn').textContent = '{{web_send_file}}';
+      $('fileCancel').hidden = $('bar').hidden = true;
+      $('bar').firstChild.style.width = 0;
+    }
+
+    function size(bytes) {
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      let i = 0;
+      while (bytes >= 1000 && i < units.length - 1) { bytes /= 1000; i++; }
+      return (i && bytes < 10 ? bytes.toFixed(1) : Math.round(bytes)) + ' ' + units[i];
+    }
+    function button(text, onclick, className) {
+      const b = document.createElement('button');
+      b.textContent = text; b.onclick = onclick; if (className) b.className = className;
+      return b;
+    }
+    async function refreshFiles() {
+      let storage; try { storage = await request('GET', '/files'); } catch (message) { return; }
+      $('free').textContent = fill('{{web_file_free}}', size(storage.free));
+      $('list').replaceChildren(...storage.files.map(file => {
+        const li = document.createElement('li'), name = document.createElement('span'), info = document.createElement('span');
+        name.className = 'name'; name.textContent = name.title = file.name;
+        info.className = 'muted'; info.textContent = size(file.size);
+        li.append(name, info);
+        if (ACTIONS[file.kind]) li.append(button(ACTIONS[file.kind][0], () => act(file)));
+        li.append(button('{{delete}}', () => {
+          if (confirm(fill('{{delete_file_title}}', file.name))) post(`/files/delete?name=${encodeURIComponent(file.name)}`).catch(say);
+        }, 'plain'));
+        return li;
+      }));
+      if (!storage.files.length) {
+        const li = document.createElement('li'); li.className = 'muted'; li.textContent = '{{web_files_empty}}'; $('list').append(li);
+      }
+    }
+
+    $('dropHint').textContent = fill('{{web_drop_hint}}', /Mac/.test(navigator.platform) ? '⌘V' : 'Ctrl+V');
+    let dragDepth = 0;
+    const hasFiles = e => [...e.dataTransfer.types].includes('Files');
+    function showDrop(over) { $('drop').classList.toggle('over', over); $('dropTitle').textContent = over ? '{{web_drop_now}}' : '{{web_drop_title}}'; }
+    addEventListener('dragenter', e => { if (hasFiles(e)) { dragDepth++; showDrop(true); } });
+    addEventListener('dragleave', e => { if (hasFiles(e) && --dragDepth <= 0) { dragDepth = 0; showDrop(false); } });
+    addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+    addEventListener('drop', e => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth = 0; showDrop(false);
+      const isFolder = [...e.dataTransfer.items].some(i => { const entry = i.webkitGetAsEntry && i.webkitGetAsEntry(); return entry && entry.isDirectory; });
+      if (isFolder) say('{{web_no_folders}}'); else sendFiles([...e.dataTransfer.files]);
+    });
+    addEventListener('paste', e => {
+      if (e.target.closest && e.target.closest('input')) return;
+      const files = [...e.clipboardData.files], text = e.clipboardData.getData('text/plain').trim();
+      if (controlling() || document.activeElement === stage) { if (text) send({ type: 'input_text', text, submit: false }); return; }
+      if (files.length) sendFiles(files);
+      else if (/^https?:\/\/\S+$/i.test(text)) openUrl(text);
+      else if (/<(!doctype|html|head|body|script|style|svg|canvas|div|main|h1)[\s>]/i.test(text)) sendCode(text);
+      else say('{{web_paste_unknown}}');
+    });
+    function sendCode(text) {
+      // Chat apps often include the Markdown fence around the code.
+      const fenced = text.match(/```(?:html)?\s*\n([\s\S]*?)\n```/i);
+      const code = fenced ? fenced[1] : text;
+      const page = new DOMParser().parseFromString(code, 'text/html');
+      const title = page.title.replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 60);
+      // The byte order mark marks the text as UTF-8 without changing how the page is laid out.
+      sendFiles([new File(['\ufeff' + code], (title || '{{web_pasted_name}}') + '.html', { type: 'text/html' })]);
     }
     connect();
   </script>

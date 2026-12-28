@@ -2,9 +2,12 @@ package com.webcast.app.tv
 
 import android.os.SystemClock
 import android.view.InputDevice
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.webkit.WebView
+import androidx.core.view.ViewConfigurationCompat
 import org.json.JSONObject
 
 class WebViewInputBridge(
@@ -18,6 +21,16 @@ class WebViewInputBridge(
     fun moveCursor(dx: Float, dy: Float) {
         val density = webView.resources.displayMetrics.density
         cursorView.moveBy(dx * density, dy * density)
+        dispatchMove()
+    }
+
+    /** [x] and [y] are fractions (0..1) of the page. */
+    fun moveCursorTo(x: Float, y: Float) {
+        cursorView.moveTo(x.coerceIn(0f, 1f) * cursorView.width, y.coerceIn(0f, 1f) * cursorView.height)
+        dispatchMove()
+    }
+
+    private fun dispatchMove() {
         val x = cursorView.cursorX
         val y = cursorView.cursorY
         val now = SystemClock.uptimeMillis()
@@ -108,6 +121,28 @@ class WebViewInputBridge(
         cursorView.setDragging(false)
     }
 
+    /** Turns a real mouse wheel, which pages can also use to zoom. Distances are in dp. */
+    fun turnWheel(dx: Float, dy: Float) {
+        val density = webView.resources.displayMetrics.density
+        val configuration = ViewConfiguration.get(webView.context)
+        val vertical = ViewConfigurationCompat.getScaledVerticalScrollFactor(configuration, webView.context)
+        val horizontal = ViewConfigurationCompat.getScaledHorizontalScrollFactor(configuration, webView.context)
+        val now = SystemClock.uptimeMillis()
+        val properties = MotionEvent.PointerProperties().apply { toolType = MotionEvent.TOOL_TYPE_MOUSE }
+        val coords = MotionEvent.PointerCoords().apply {
+            x = cursorView.cursorX
+            y = cursorView.cursorY
+            setAxisValue(MotionEvent.AXIS_VSCROLL, -dy * density / vertical)
+            setAxisValue(MotionEvent.AXIS_HSCROLL, dx * density / horizontal)
+        }
+        val event = MotionEvent.obtain(
+            now, now, MotionEvent.ACTION_SCROLL, 1, arrayOf(properties), arrayOf(coords),
+            0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0
+        )
+        webView.dispatchGenericMotionEvent(event)
+        event.recycle()
+    }
+
     fun scroll(dx: Float, dy: Float) {
         cursorView.showScrolling()
         val x = cursorView.cursorX / webView.resources.displayMetrics.density
@@ -131,6 +166,18 @@ class WebViewInputBridge(
             })();
         """.trimIndent()
         webView.evaluateJavascript(js, null)
+    }
+
+    /** Types as a real keyboard would, so pages also receive key events. */
+    fun typeText(text: String) {
+        val events = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(text.toCharArray())
+        if (events == null) {
+            // The virtual keyboard has no keys for these characters.
+            injectText(text)
+            return
+        }
+        if (!webView.hasFocus()) webView.requestFocus()
+        events.forEach { webView.dispatchKeyEvent(it) }
     }
 
     fun injectText(text: String, submit: Boolean = false) {

@@ -15,6 +15,7 @@ import androidx.core.os.BundleCompat
 import androidx.core.widget.doAfterTextChanged
 import com.webcast.app.R
 import com.webcast.app.core.DiscoveredTv
+import com.webcast.app.core.WebAddress
 import com.webcast.app.databinding.ActivityPhoneRemoteBinding
 import org.json.JSONObject
 import java.util.regex.Pattern
@@ -265,7 +266,7 @@ class PhoneRemoteActivity : RemoteActivity() {
     }
 
     private fun castUrl(input: String) {
-        val url = if (input.contains("://")) input else "https://$input"
+        val url = WebAddress.complete(input)
         if (!wsClient.isConnected) {
             pendingUrl = url
             RemoteSessionManager.rescan()

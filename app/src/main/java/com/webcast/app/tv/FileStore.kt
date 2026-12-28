@@ -56,7 +56,8 @@ class FileStore(private val context: Context) {
         }
     }
 
-    fun receive(name: String, size: Long, input: InputStream): File {
+    /** With [replace], a file of the same name is overwritten instead of kept next to the new one. */
+    fun receive(name: String, size: Long, input: InputStream, replace: Boolean): File {
         if (size <= 0) throw UserError(AppMessage.FILE_EMPTY)
         val safeName = sanitize(name)
         val part = reserve(safeName, size)
@@ -71,7 +72,7 @@ class FileStore(private val context: Context) {
                     remaining -= count
                 }
             }
-            return publish(part, safeName)
+            return publish(part, safeName, replace)
         } catch (e: IOException) {
             throw UserError(AppMessage.INTERRUPTED)
         } finally {
@@ -89,12 +90,12 @@ class FileStore(private val context: Context) {
     }
 
     @Synchronized
-    private fun publish(part: File, name: String): File {
+    private fun publish(part: File, name: String, replace: Boolean): File {
         val stem = name.substringBeforeLast('.', name)
         val extension = name.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" }
         var target = File(dir, name)
         var number = 1
-        while (target.exists()) target = File(dir, "$stem (${number++})$extension")
+        while (!replace && target.exists()) target = File(dir, "$stem (${number++})$extension")
         if (!part.renameTo(target)) throw UserError(AppMessage.SAVE_FAILED)
         target.setLastModified(System.currentTimeMillis())
         return target

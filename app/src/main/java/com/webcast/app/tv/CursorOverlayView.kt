@@ -83,6 +83,9 @@ class CursorOverlayView @JvmOverloads constructor(
         showTemporarily()
     }
 
+    /** [x] and [y] are pixels in this view. */
+    fun moveTo(x: Float, y: Float) = moveBy(x - cursorX, y - cursorY)
+
     fun triggerClickRipple(isRightClick: Boolean = false) {
         showTemporarily()
         rippleColor = if (isRightClick) Color.parseColor("#F39A8B") else Color.parseColor("#F2C14E")

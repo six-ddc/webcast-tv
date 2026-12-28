@@ -57,7 +57,9 @@ class FileRoutes(
             http.method == "GET" && path == "/files" -> describe()
             http.method != "POST" -> throw UserError(AppMessage.UNSUPPORTED_ACTION)
             path == "/files" -> {
-                val file = store.receive(http.query("name"), http.contentLength, http.body)
+                val file = store.receive(
+                    http.query("name"), http.contentLength, http.body, replace = http.query("replace") == "1"
+                )
                 actions.onFileReceived(file)
                 actions.onFilesChanged()
                 ok().put("file", describe(file))
