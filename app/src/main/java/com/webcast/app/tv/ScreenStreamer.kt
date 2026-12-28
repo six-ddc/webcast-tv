@@ -45,7 +45,10 @@ class ScreenStreamer(
         private const val MAX_PENDING_FRAMES = 12
         private const val RESUME_PENDING_FRAMES = 2
         private const val STATS_INTERVAL_MS = 2000L
-        private val PRESETS = listOf(1280 to 5_000_000, 960 to 3_500_000)
+        private const val SLOW_ENCODE_MS = 80L
+        private const val SLOW_ROUNDS_BEFORE_DOWNGRADE = 2
+        private const val MIN_FRAMES_TO_JUDGE = 15
+        private val PRESETS = listOf(1920 to 8_000_000, 1280 to 5_000_000, 960 to 3_500_000)
     }
 
     private val thread = HandlerThread("ScreenStreamer").apply { start() }
@@ -58,6 +61,9 @@ class ScreenStreamer(
 
     private var congested = false
     private var waitingForKey = false
+    private var presetIndex = 0
+    private var pictureHeight = 0
+    private var slowRounds = 0
     private var frameCount = 0
     private var encodeMsTotal = 0L
 
@@ -74,14 +80,22 @@ class ScreenStreamer(
             val encodeMs = if (frameCount > 0) encodeMsTotal / frameCount else 0L
             val stats = JSONObject()
                 .put("type", "mirror_stats")
+                .put("height", pictureHeight)
                 .put("fps", fps)
                 .put("encodeMs", encodeMs)
                 .put("networkMs", output.networkMs())
             Log.i(TAG, stats.toString())
             output.sendMessage(stats)
+            val slow = frameCount >= MIN_FRAMES_TO_JUDGE && encodeMs > SLOW_ENCODE_MS
+            slowRounds = if (slow) slowRounds + 1 else 0
             frameCount = 0
             encodeMsTotal = 0
-            handler.postDelayed(this, STATS_INTERVAL_MS)
+            if (slowRounds >= SLOW_ROUNDS_BEFORE_DOWNGRADE && presetIndex < PRESETS.lastIndex) {
+                presetIndex++
+                restartEncoder()
+            } else {
+                handler.postDelayed(this, STATS_INTERVAL_MS)
+            }
         }
     }
 
@@ -91,14 +105,19 @@ class ScreenStreamer(
 
     /** Starts streaming, or restarts it so that a newly joined phone gets a complete picture. */
     fun start() {
-        handler.post {
-            if (released) return@post
-            stopEncoder()
-            val started = PRESETS.any { (maxSide, bitrate) -> tryStart(maxSide, bitrate) }
-            if (!started) {
-                output.sendMessage(JSONObject().put("type", "mirror_status").put("status", "error"))
-            }
+        handler.post { if (!released) restartEncoder() }
+    }
+
+    /** Uses the best preset the encoder accepts; presets that failed or were too slow are not retried. */
+    private fun restartEncoder() {
+        stopEncoder()
+        while (true) {
+            val (maxSide, bitrate) = PRESETS[presetIndex]
+            if (tryStart(maxSide, bitrate)) return
+            if (presetIndex == PRESETS.lastIndex) break
+            presetIndex++
         }
+        output.sendMessage(JSONObject().put("type", "mirror_status").put("status", "error"))
     }
 
     fun pause() {
@@ -130,6 +149,9 @@ class ScreenStreamer(
             val scale = minOf(1f, maxSide.toFloat() / maxOf(screenWidth, screenHeight))
             val width = align(screenWidth * scale, caps.widthAlignment)
             val height = align(screenHeight * scale, caps.heightAlignment)
+            check(maxSide == PRESETS.last().first || caps.areSizeAndRateSupported(width, height, FRAME_RATE.toDouble())) {
+                "Encoder does not support ${width}x$height at $FRAME_RATE fps"
+            }
             encoder.setCallback(EncoderCallback(width, height), handler)
             encoder.configure(encoderFormat(width, height, bitrate), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             val surface = encoder.createInputSurface()
@@ -137,8 +159,10 @@ class ScreenStreamer(
             inputSurface = surface
             encoder.start()
             attachDisplay(width, height, surface)
+            pictureHeight = height
             congested = false
             waitingForKey = true
+            slowRounds = 0
             frameCount = 0
             encodeMsTotal = 0
             handler.postDelayed(statsRunnable, STATS_INTERVAL_MS)

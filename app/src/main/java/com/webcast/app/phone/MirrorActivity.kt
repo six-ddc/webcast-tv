@@ -144,7 +144,7 @@ class MirrorActivity : AppCompatActivity(),
             "mirror_status" -> runOnUiThread { showStatus(statusText(message.optString("status"))) }
             "mirror_stats" -> runOnUiThread {
                 binding.tvMirrorStats.text =
-                    "${message.optInt("fps")} 帧\n编码 ${message.optInt("encodeMs")}\n网络 ${message.optInt("networkMs")}"
+                    "${message.optInt("height")}p\n${message.optInt("fps")} 帧\n编码 ${message.optInt("encodeMs")}\n网络 ${message.optInt("networkMs")}"
             }
         }
     }

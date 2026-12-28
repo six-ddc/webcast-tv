@@ -8,6 +8,7 @@ import android.view.HapticFeedbackConstants
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.webcast.app.R
@@ -18,7 +19,7 @@ import com.webcast.app.tv.TvReceiverActivity
 import org.json.JSONObject
 import java.util.regex.Pattern
 
-class PhoneRemoteActivity : AppCompatActivity(), RemoteSessionManager.UiObserver {
+class PhoneRemoteActivity : AppCompatActivity(), RemoteSessionManager.UiObserver, ApkUploader.Listener {
 
     companion object {
         private val URL_PATTERN = Pattern.compile("(https?://[^\\s]+)", Pattern.CASE_INSENSITIVE)
@@ -29,6 +30,15 @@ class PhoneRemoteActivity : AppCompatActivity(), RemoteSessionManager.UiObserver
     private lateinit var binding: ActivityPhoneRemoteBinding
     private val wsClient get() = RemoteSessionManager.wsClient
     private var pendingSharedUrl: String? = null
+
+    private val apkPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val host = wsClient.currentEndpoint?.substringBeforeLast(":")
+        when {
+            uri == null -> Unit
+            host == null -> onUploadMessage("还没有连接电视")
+            else -> ApkUploader.start(this, uri, host, AppConfig.HTTP_PORT)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,10 +67,12 @@ class PhoneRemoteActivity : AppCompatActivity(), RemoteSessionManager.UiObserver
     override fun onStart() {
         super.onStart()
         RemoteSessionManager.attachObserver(this)
+        ApkUploader.listener = this
     }
 
     override fun onStop() {
         RemoteSessionManager.detachObserver(this)
+        if (ApkUploader.listener === this) ApkUploader.listener = null
         super.onStop()
     }
 
@@ -97,7 +109,32 @@ class PhoneRemoteActivity : AppCompatActivity(), RemoteSessionManager.UiObserver
         binding.btnSelectTv.text = if (devices.isNotEmpty()) "设备 (${devices.size})" else "设备"
     }
 
+    override fun onInstallStatus(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    override fun onUploadProgress(percent: Int?) {
+        binding.btnInstallApk.text = if (percent == null) "安装 APK 到电视" else "正在传输 $percent% · 点此取消"
+    }
+
+    override fun onUploadMessage(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    private fun onInstallApkClicked() {
+        if (ApkUploader.isUploading) {
+            ApkUploader.cancel()
+        } else if (!wsClient.isConnected) {
+            onUploadMessage("还没有连接电视")
+        } else {
+            // Many file managers do not label APKs correctly, so every file type stays selectable.
+            apkPicker.launch(arrayOf("*/*"))
+        }
+    }
+
     private fun setupUi() {
+        binding.btnInstallApk.setOnClickListener { onInstallApkClicked() }
+
         binding.btnSelectTv.setOnClickListener {
             RemoteSessionManager.rescan()
             showTvPickerDialog()

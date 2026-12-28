@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit
 class TvWebSocketClient(
     private val onStatusChanged: (connected: Boolean, label: String) -> Unit,
     private val onStateReceived: (JSONObject) -> Unit,
+    private val onInstallStatus: (String) -> Unit,
     private val onMirrorMessage: (JSONObject) -> Unit,
     private val onMirrorFrame: (ByteArray) -> Unit
 ) {
@@ -55,6 +56,7 @@ class TvWebSocketClient(
                     val type = json.optString("type")
                     when {
                         type == "state" -> onStateReceived(json)
+                        type == "install_status" -> onInstallStatus(json.optString("message"))
                         type.startsWith("mirror_") -> onMirrorMessage(json)
                     }
                 } catch (_: Exception) {}

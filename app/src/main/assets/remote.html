@@ -81,6 +81,9 @@
         <button onclick="key('Escape')">ESC</button>
         <button onclick="nav('toggle_pairing')" style="color:#38bdf8;">二维码</button>
       </div>
+      <button id="apkBtn" onclick="pickApk()" style="color:#38bdf8;">安装 APK 到电视</button>
+      <input id="apkInput" type="file" hidden onchange="uploadApk(this.files[0]); this.value='';" />
+      <div id="apkMsg" class="sub" style="white-space:normal;"></div>
     </div>
   </div>
 
@@ -91,13 +94,41 @@
       ws = new WebSocket(wsUrl);
       ws.onopen = () => { document.getElementById('pill').classList.add('ok'); document.getElementById('st').textContent = '已连接电视'; };
       ws.onclose = () => { document.getElementById('pill').classList.remove('ok'); document.getElementById('st').textContent = '重连中...'; setTimeout(connect, 1500); };
-      ws.onmessage = (ev) => { try { const m = JSON.parse(ev.data); if (m.type === 'state') document.getElementById('title').textContent = m.title || m.url || '等待投屏网页...'; } catch (e) {} };
+      ws.onmessage = (ev) => { try { const m = JSON.parse(ev.data); if (m.type === 'state') document.getElementById('title').textContent = m.title || m.url || '等待投屏网页...'; if (m.type === 'install_status') apkMessage(m.message); } catch (e) {} };
     }
     function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
     function castUrl() { const el = document.getElementById('urlInput'); if (el.value.trim()) send({ type: 'open_url', url: el.value.trim() }); }
     function sendText(submit) { const el = document.getElementById('textInput'); if (el.value) { send({ type: 'input_text', text: el.value, submit }); el.value = ''; } else if (submit) key('Enter'); }
     function nav(action) { send({ type: 'nav', action }); }
     function key(k) { send({ type: 'key', key: k }); }
+
+    const apkBtn = document.getElementById('apkBtn');
+    let apkXhr = null;
+    function apkMessage(text) { document.getElementById('apkMsg').textContent = text; }
+    function pickApk() { if (apkXhr) apkXhr.abort(); else document.getElementById('apkInput').click(); }
+    function postApk(path, body, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = apkXhr = new XMLHttpRequest();
+        xhr.open('POST', path);
+        xhr.setRequestHeader('X-WebCast', '1');
+        if (onProgress) xhr.upload.onprogress = onProgress;
+        xhr.onload = () => { try { const r = JSON.parse(xhr.responseText); r.error ? reject(r.error) : resolve(); } catch (e) { reject('传输失败，请重试'); } };
+        xhr.onerror = () => reject('传输失败，请检查电视连接后重试');
+        xhr.onabort = () => reject('已取消传输');
+        xhr.send(body);
+      });
+    }
+    async function uploadApk(file) {
+      if (!file) return;
+      apkMessage('');
+      try {
+        await postApk('/apk/prepare', '');
+        await postApk('/apk?name=' + encodeURIComponent(file.name), file, e => { apkBtn.textContent = `正在传输 ${Math.floor(e.loaded * 100 / e.total)}% · 点此取消`; });
+        apkMessage(`${file.name} 已传到电视，请在电视上确认安装`);
+      } catch (e) { apkMessage(String(e)); }
+      apkXhr = null;
+      apkBtn.textContent = '安装 APK 到电视';
+    }
 
     const pad = document.getElementById('pad');
     let lx=0, ly=0, sx=0, sy=0, t2x=0, t2y=0, t2time=0, moved=false, two=false, twoMoved=false;

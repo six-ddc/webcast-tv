@@ -38,6 +38,7 @@ class TvReceiverActivity : AppCompatActivity() {
     private lateinit var inputBridge: WebViewInputBridge
     private lateinit var touchInjector: TouchInjector
     private lateinit var mirrorController: MirrorController
+    private lateinit var apkInstaller: ApkInstaller
     private lateinit var server: RemoteControlServer
     private lateinit var discoveryResponder: LanDiscoveryResponder
 
@@ -65,8 +66,13 @@ class TvReceiverActivity : AppCompatActivity() {
         inputBridge = WebViewInputBridge(binding.webView, binding.cursorOverlay)
         touchInjector = TouchInjector(binding.webView) { mirrorController.screenSize }
 
+        apkInstaller = ApkInstaller(this) { message ->
+            server.broadcastState(JSONObject().put("type", "install_status").put("message", message))
+        }
+
         server = RemoteControlServer(
             context = this,
+            apkInstaller = apkInstaller,
             onCommand = { client, cmd -> runOnUiThread { handleRemoteCommand(client, cmd) } },
             onClientCountChanged = { count ->
                 runOnUiThread {
@@ -109,10 +115,12 @@ class TvReceiverActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         mirrorController.onStart()
+        apkInstaller.onStart()
     }
 
     override fun onStop() {
         mirrorController.onStop()
+        apkInstaller.onStop()
         super.onStop()
     }
 
@@ -120,6 +128,7 @@ class TvReceiverActivity : AppCompatActivity() {
         discoveryResponder.stop()
         server.stop()
         mirrorController.release()
+        apkInstaller.release()
         binding.webView.destroy()
         super.onDestroy()
     }

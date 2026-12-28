@@ -17,6 +17,7 @@ object RemoteSessionManager {
         fun onConnectionChanged(connected: Boolean, label: String)
         fun onTvStateUpdated(state: JSONObject)
         fun onDevicesUpdated(devices: List<DiscoveredTv>)
+        fun onInstallStatus(message: String) = Unit
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -55,6 +56,9 @@ object RemoteSessionManager {
                 lastTvState = state
                 observer?.onTvStateUpdated(state)
             }
+        },
+        onInstallStatus = { message ->
+            mainHandler.post { observer?.onInstallStatus(message) }
         },
         onMirrorMessage = { mirrorListener?.onMirrorMessage(it) },
         onMirrorFrame = { mirrorListener?.onMirrorFrame(it) }

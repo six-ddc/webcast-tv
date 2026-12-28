@@ -355,6 +355,19 @@
                     <Space android:layout_width="5dp" android:layout_height="match_parent" />
                     <TextView android:id="@+id/btnToggleQr" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/bg_btn_secondary" android:clickable="true" android:focusable="true" android:ellipsize="end" android:gravity="center" android:maxLines="1" android:text="二维码" android:textColor="#38BDF8" android:textSize="11sp" />
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnInstallApk"
+                    android:layout_width="match_parent"
+                    android:layout_height="36dp"
+                    android:layout_marginTop="5dp"
+                    android:background="@drawable/bg_btn_secondary"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="安装 APK 到电视"
+                    android:textColor="#38BDF8"
+                    android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
