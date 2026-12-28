@@ -1,18 +1,12 @@
 package com.webcast.app.tv
 
 import android.content.Context
-import android.net.Uri
 import android.util.Log
 import com.webcast.app.core.AppConfig
 import org.java_websocket.WebSocket
 import org.java_websocket.handshake.ClientHandshake
 import org.java_websocket.server.WebSocketServer
 import org.json.JSONObject
-import java.io.BufferedInputStream
-import java.io.ByteArrayOutputStream
-import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -21,19 +15,18 @@ import java.util.concurrent.Executors
 
 class RemoteControlServer(
     private val context: Context,
-    private val apkInstaller: ApkInstaller,
+    private val fileRoutes: FileRoutes,
     val httpPort: Int = AppConfig.HTTP_PORT,
     val wsPort: Int = AppConfig.WS_PORT,
     private val onCommand: (client: Any, cmd: JSONObject) -> Unit,
     private val onClientCountChanged: (Int) -> Unit,
     private val onClientClosed: (client: Any) -> Unit,
-    private val onMirrorRequested: (watching: Boolean) -> Unit,
+    private val onMirrorRequested: (watching: Boolean, fast: Boolean) -> Unit,
     private val onFrameAcknowledged: () -> Unit
 ) : ScreenStreamer.Output {
     companion object {
         private const val TAG = "RemoteControlServer"
         private const val HTTP_TIMEOUT_MS = 30_000
-        private const val MAX_HEADER_LINE = 16 * 1024
     }
 
     /** Tracks frames sent to one watching phone until it acknowledges them. */
@@ -96,8 +89,8 @@ class RemoteControlServer(
         wsServer = null
     }
 
-    fun broadcastState(state: JSONObject) {
-        try { wsServer?.broadcast(state.toString()) } catch (_: Exception) {}
+    fun broadcast(message: JSONObject) {
+        try { wsServer?.broadcast(message.toString()) } catch (_: Exception) {}
     }
 
     override fun pendingFrames(): Int = viewers.values.maxOfOrNull { it.pending } ?: 0
@@ -118,74 +111,29 @@ class RemoteControlServer(
         }
     }
 
-    private fun setViewer(conn: WebSocket, watching: Boolean) {
+    private fun setViewer(conn: WebSocket, watching: Boolean, fast: Boolean = false) {
         val removed = viewers.remove(conn) != null
         if (watching) viewers[conn] = Viewer()
         // Viewers that stay keep their stream when another one leaves.
-        if (watching || (removed && viewers.isEmpty())) onMirrorRequested(watching)
+        if (watching || (removed && viewers.isEmpty())) onMirrorRequested(watching, fast)
     }
 
     private fun handleHttpClient(socket: Socket) {
         socket.use { s ->
             try {
                 s.soTimeout = HTTP_TIMEOUT_MS
-                val input = BufferedInputStream(s.getInputStream(), 64 * 1024)
-                val request = readLine(input).split(" ")
-                val headers = mutableMapOf<String, String>()
-                while (true) {
-                    val line = readLine(input)
-                    if (line.isEmpty()) break
-                    headers[line.substringBefore(":").trim().lowercase()] = line.substringAfter(":").trim()
-                }
-                val method = request.getOrNull(0)
-                val uri = Uri.parse(request.getOrNull(1) ?: "/")
-                val out = s.getOutputStream()
-                // Browsers cannot send this header from other sites, so web pages cannot push APKs.
-                val fromRemote = headers["x-webcast"] == "1"
+                val http = HttpExchange(s)
                 when {
-                    method == "GET" && uri.path == "/" -> {
-                        val html = context.assets.open("remote.html").bufferedReader().use { it.readText() }
+                    http.method == "GET" && http.path == "/" -> http.respondHtml(
+                        context.assets.open("remote.html").bufferedReader().use { it.readText() }
                             .replace("__WS_PORT__", wsPort.toString())
-                        respond(out, "200 OK", "text/html", html)
-                    }
-                    method == "POST" && uri.path == "/apk/prepare" && fromRemote ->
-                        respondResult(out, apkInstaller.prepare())
-                    method == "POST" && uri.path == "/apk" && fromRemote -> {
-                        val length = headers["content-length"]?.toLongOrNull() ?: 0L
-                        val name = uri.getQueryParameter("name") ?: "安装包"
-                        respondResult(out, apkInstaller.receive(name, length, input))
-                    }
-                    else -> respond(out, "404 Not Found", "text/plain", "Not Found")
+                    )
+                    !fileRoutes.handle(http) -> http.respondNotFound()
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "HTTP request failed", e)
             }
         }
-    }
-
-    private fun readLine(input: InputStream): String {
-        val line = ByteArrayOutputStream()
-        while (true) {
-            val byte = input.read()
-            if (byte < 0 || byte == '\n'.code) break
-            if (line.size() >= MAX_HEADER_LINE) throw IOException("Header line too long")
-            line.write(byte)
-        }
-        return line.toString("UTF-8").trimEnd('\r')
-    }
-
-    private fun respondResult(out: OutputStream, error: String?) {
-        val json = if (error == null) JSONObject().put("ok", true) else JSONObject().put("error", error)
-        respond(out, "200 OK", "application/json", json.toString())
-    }
-
-    private fun respond(out: OutputStream, status: String, type: String, text: String) {
-        val body = text.toByteArray(Charsets.UTF_8)
-        val headers = "HTTP/1.1 $status\r\nContent-Type: $type; charset=utf-8\r\n" +
-            "Content-Length: ${body.size}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n"
-        out.write(headers.toByteArray(Charsets.US_ASCII))
-        out.write(body)
-        out.flush()
     }
 
     private inner class InternalWsServer(address: InetSocketAddress) : WebSocketServer(address) {
@@ -202,7 +150,7 @@ class RemoteControlServer(
             try {
                 val cmd = JSONObject(message)
                 when (cmd.optString("type")) {
-                    "mirror" -> setViewer(conn, cmd.optString("codec") == "h264")
+                    "mirror" -> setViewer(conn, cmd.optString("codec") == "h264", cmd.optBoolean("fast"))
                     "mirror_ack" -> {
                         viewers[conn]?.onAcknowledged()
                         onFrameAcknowledged()

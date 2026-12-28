@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
-import android.os.Build
 import android.util.Log
 import com.webcast.app.core.AppConfig
 import com.webcast.app.core.NetworkUtils
@@ -36,8 +35,7 @@ class LanDiscoveryResponder(private val context: Context) {
     private var running = false
     private var nsdRegistered = false
 
-    private val deviceDisplayName: String
-        get() = "${Build.MANUFACTURER} ${Build.MODEL}".trim().ifEmpty { "Android TV" }
+    private val deviceDisplayName: String = AppConfig.deviceName(context)
 
     fun start() {
         if (running) return

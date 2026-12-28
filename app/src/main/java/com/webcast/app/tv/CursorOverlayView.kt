@@ -20,10 +20,19 @@ class CursorOverlayView @JvmOverloads constructor(
     var cursorY: Float = 540f
         private set
 
+    private companion object {
+        val ACCENT = Color.parseColor("#F2C14E")
+    }
+
+    private var scrolling = false
+    private val endScrollRunnable = Runnable {
+        scrolling = false
+        invalidate()
+    }
     private var cursorVisible = false
     private var clickRippleRadius = 0f
     private var clickRippleAlpha = 0
-    private var rippleColor = Color.parseColor("#38BDF8")
+    private var rippleColor = Color.parseColor("#F2C14E")
 
     private val handler = Handler(Looper.getMainLooper())
     private val autoHideRunnable = Runnable {
@@ -45,7 +54,7 @@ class CursorOverlayView @JvmOverloads constructor(
     }
 
     private val ripplePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#38BDF8")
+        color = Color.parseColor("#F2C14E")
         style = Paint.Style.STROKE
         strokeWidth = 4.5f
     }
@@ -68,6 +77,7 @@ class CursorOverlayView @JvmOverloads constructor(
 
     fun moveBy(dx: Float, dy: Float) {
         if (width <= 0 || height <= 0) return
+        scrolling = false
         cursorX = (cursorX + dx).coerceIn(0f, width.toFloat())
         cursorY = (cursorY + dy).coerceIn(0f, height.toFloat())
         showTemporarily()
@@ -75,7 +85,7 @@ class CursorOverlayView @JvmOverloads constructor(
 
     fun triggerClickRipple(isRightClick: Boolean = false) {
         showTemporarily()
-        rippleColor = if (isRightClick) Color.parseColor("#F59E0B") else Color.parseColor("#38BDF8")
+        rippleColor = if (isRightClick) Color.parseColor("#F39A8B") else Color.parseColor("#F2C14E")
         clickRippleRadius = 6f
         clickRippleAlpha = 235
         animateRipple()
@@ -87,6 +97,19 @@ class CursorOverlayView @JvmOverloads constructor(
         if (cursorVisible) handler.postDelayed(autoHideRunnable, 8000L)
         invalidate()
         return cursorVisible
+    }
+
+    fun setDragging(value: Boolean) {
+        fillPaint.color = if (value) ACCENT else Color.WHITE
+        showTemporarily()
+    }
+
+    /** Shows up and down arrows instead of the pointer until scrolling pauses. */
+    fun showScrolling() {
+        scrolling = true
+        handler.removeCallbacks(endScrollRunnable)
+        handler.postDelayed(endScrollRunnable, 500L)
+        showTemporarily()
     }
 
     fun hide() {
@@ -122,6 +145,17 @@ class CursorOverlayView @JvmOverloads constructor(
         }
 
         pointerPath.reset()
+        if (scrolling) {
+            for (direction in intArrayOf(-1, 1)) {
+                pointerPath.moveTo(cursorX, cursorY + direction * 30f)
+                pointerPath.lineTo(cursorX - 15f, cursorY + direction * 10f)
+                pointerPath.lineTo(cursorX + 15f, cursorY + direction * 10f)
+                pointerPath.close()
+            }
+            canvas.drawPath(pointerPath, fillPaint)
+            canvas.drawPath(pointerPath, strokePaint)
+            return
+        }
         pointerPath.moveTo(cursorX, cursorY)
         pointerPath.lineTo(cursorX, cursorY + 34f)
         pointerPath.lineTo(cursorX + 9f, cursorY + 26f)

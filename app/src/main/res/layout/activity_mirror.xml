@@ -1,85 +1,284 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000"
-    android:orientation="horizontal">
+    android:background="@color/rail">
 
     <LinearLayout
-        android:layout_width="60dp"
+        android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:paddingHorizontal="6dp"
-        android:paddingVertical="12dp">
+        android:gravity="top"
+        android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/btnMirrorExit"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:background="@drawable/bg_btn_secondary"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="退出"
-            android:textColor="#38BDF8"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+        <LinearLayout
+            android:layout_width="72dp"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:background="@color/rail"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:gravity="center_horizontal">
 
-        <TextView
-            android:id="@+id/tvMirrorStats"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:textColor="#64748B"
-            android:textSize="10sp" />
+            <LinearLayout
+                android:id="@+id/btnMirrorExit"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
 
-        <TextView
-            android:id="@+id/btnMirrorBack"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:background="@drawable/bg_btn_secondary"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="后退"
-            android:textColor="#E2E8F0"
-            android:textSize="13sp" />
+                <ImageView
+                    android:id="@+id/btnMirrorExitIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_close"
+                    android:importantForAccessibility="no"
+                    app:tint="@color/text" />
 
-        <TextView
-            android:id="@+id/btnMirrorReload"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_btn_secondary"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="刷新"
-            android:textColor="#E2E8F0"
-            android:textSize="13sp" />
+                <TextView
+                    android:id="@+id/btnMirrorExitLabel"
+                    style="@style/Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textSize="12sp"
+                    android:text="退出" />
+            </LinearLayout>
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <LinearLayout
+                android:id="@+id/btnMirrorBack"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/btnMirrorBackIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_back"
+                    android:importantForAccessibility="no"
+                    app:tint="@color/text" />
+
+                <TextView
+                    android:id="@+id/btnMirrorBackLabel"
+                    style="@style/Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textSize="12sp"
+                    android:text="后退" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btnMirrorReload"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/btnMirrorReloadIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_reload"
+                    android:importantForAccessibility="no"
+                    app:tint="@color/text" />
+
+                <TextView
+                    android:id="@+id/btnMirrorReloadLabel"
+                    style="@style/Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textSize="12sp"
+                    android:text="刷新" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+
+            <com.webcast.app.phone.TvMirrorView
+                android:id="@+id/mirrorView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <TextView
+                android:id="@+id/tvMirrorStatus"
+                style="@style/Text.Body"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="72dp"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:background="@color/rail"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:gravity="center_horizontal">
+
+            <LinearLayout
+                android:id="@+id/btnMirrorKeyboard"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/btnMirrorKeyboardIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_kbd"
+                    android:importantForAccessibility="no"
+                    app:tint="@color/text" />
+
+                <TextView
+                    android:id="@+id/btnMirrorKeyboardLabel"
+                    style="@style/Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textSize="12sp"
+                    android:text="键盘" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btnMirrorZoom"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/btnMirrorZoomIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_zoom"
+                    android:importantForAccessibility="no"
+                    app:tint="@color/text" />
+
+                <TextView
+                    android:id="@+id/btnMirrorZoomLabel"
+                    style="@style/Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textSize="12sp"
+                    android:text="放大" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btnMirrorQuality"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/btnMirrorQualityIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_video"
+                    android:importantForAccessibility="no"
+                    app:tint="@color/text" />
+
+                <TextView
+                    android:id="@+id/btnMirrorQualityLabel"
+                    style="@style/Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textSize="12sp"
+                    android:text="清晰" />
+            </LinearLayout>
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/tvMirrorStats"
+                style="@style/Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textSize="11sp"
+                android:lineSpacingExtra="3dp" />
+        </LinearLayout>
     </LinearLayout>
 
     <FrameLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_marginEnd="24dp"
-        android:layout_weight="1">
+        android:id="@+id/keyboardBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:visibility="gone"
+        android:background="@color/ground"
+        android:padding="10dp">
 
-        <com.webcast.app.phone.TvMirrorView
-            android:id="@+id/mirrorView"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="wrap_content">
 
-        <TextView
-            android:id="@+id/tvMirrorStatus"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:lineSpacingExtra="4dp"
-            android:textColor="#94A3B8"
-            android:textSize="15sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:background="@drawable/bg_field"
+                android:paddingStart="18dp"
+                android:paddingEnd="6dp">
+
+                <EditText
+                    android:id="@+id/etRemoteText"
+                    style="@style/Field"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="给电视输入文字"
+                    android:inputType="text"
+                    android:imeOptions="actionSend|flagNoExtractUi" />
+
+                <TextView
+                    android:id="@+id/btnSendText"
+                    style="@style/Button.Strong"
+                    android:layout_width="wrap_content"
+                    android:layout_height="42dp"
+                    android:minHeight="0dp"
+                    android:text="发送" />
+            </LinearLayout>
+        </FrameLayout>
     </FrameLayout>
-</LinearLayout>
+</FrameLayout>

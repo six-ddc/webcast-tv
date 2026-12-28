@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
 class TvWebSocketClient(
     private val onStatusChanged: (connected: Boolean, label: String) -> Unit,
     private val onStateReceived: (JSONObject) -> Unit,
-    private val onInstallStatus: (String) -> Unit,
+    private val onNotice: (JSONObject) -> Unit,
     private val onMirrorMessage: (JSONObject) -> Unit,
     private val onMirrorFrame: (ByteArray) -> Unit
 ) {
@@ -34,20 +34,23 @@ class TvWebSocketClient(
     @Volatile
     var currentEndpoint: String? = null
         private set
+    @Volatile
+    var currentName: String = ""
+        private set
 
     fun connect(hostPort: String, displayName: String? = null) {
         val normalized = if (hostPort.contains(":")) hostPort else "$hostPort:${AppConfig.WS_PORT}"
         if (isConnected && currentEndpoint == normalized) return
         disconnect()
         currentEndpoint = normalized
-        val labelName = displayName?.ifBlank { normalized } ?: normalized
+        currentName = displayName?.ifBlank { null } ?: normalized.substringBefore(":")
         val request = Request.Builder().url("ws://$normalized").build()
-        onStatusChanged(false, "正在连接 $labelName ...")
+        onStatusChanged(false, "正在连接")
 
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 isConnected = true
-                onStatusChanged(true, "已连接 · $labelName")
+                onStatusChanged(true, "已连接")
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
@@ -56,7 +59,7 @@ class TvWebSocketClient(
                     val type = json.optString("type")
                     when {
                         type == "state" -> onStateReceived(json)
-                        type == "install_status" -> onInstallStatus(json.optString("message"))
+                        type == "notice" || type == "files_changed" -> onNotice(json)
                         type.startsWith("mirror_") -> onMirrorMessage(json)
                     }
                 } catch (_: Exception) {}
@@ -69,12 +72,12 @@ class TvWebSocketClient(
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 isConnected = false
-                onStatusChanged(false, "连接已断开，正在重连...")
+                onStatusChanged(false, "正在重连")
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 isConnected = false
-                onStatusChanged(false, "正在搜寻局域网电视...")
+                onStatusChanged(false, "正在查找")
             }
         })
     }
@@ -99,6 +102,7 @@ class TvWebSocketClient(
         JSONObject().put("type", "input_text").put("text", text).put("submit", submit)
     )
     fun sendKey(key: String) = send(JSONObject().put("type", "key").put("key", key))
-    fun setMirrorEnabled(enabled: Boolean) = send(JSONObject().put("type", "mirror").put("codec", if (enabled) "h264" else "off"))
+    fun startMirror(fast: Boolean) = send(JSONObject().put("type", "mirror").put("codec", "h264").put("fast", fast))
+    fun stopMirror() = send(JSONObject().put("type", "mirror").put("codec", "off"))
     fun sendNav(action: String) = send(JSONObject().put("type", "nav").put("action", action))
 }

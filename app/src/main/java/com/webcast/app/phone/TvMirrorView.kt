@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Rect
 import android.util.AttributeSet
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.SurfaceView
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
@@ -18,12 +19,30 @@ class TvMirrorView @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : FrameLayout(context, attrs) {
 
+    private companion object {
+        const val MAX_ZOOM = 4f
+    }
+
     var onTouch: ((JSONObject) -> Unit)? = null
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val pictureRect = Rect()
     private var pictureWidth = 16
     private var pictureHeight = 9
+    private var zoom = 1f
+    private var panX = 0f
+    private var panY = 0f
+    private var lastFocusX = 0f
+    private var lastFocusY = 0f
+    private val scaleDetector = ScaleGestureDetector(
+        context,
+        object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                setZoom(zoom * detector.scaleFactor, detector.focusX, detector.focusY)
+                return true
+            }
+        }
+    )
     private var downX = 0f
     private var downY = 0f
     private var pastSlop = false
@@ -44,18 +63,63 @@ class TvMirrorView @JvmOverloads constructor(
         requestLayout()
     }
 
+    /** While true, gestures zoom and move the picture on the phone instead of reaching the TV. */
+    var isAdjusting = false
+        set(value) {
+            field = value
+            if (value && zoom == 1f) setZoom(2f, width / 2f, height / 2f)
+        }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        val scale = minOf(measuredWidth.toFloat() / pictureWidth, measuredHeight.toFloat() / pictureHeight)
-        val w = (pictureWidth * scale).toInt()
-        val h = (pictureHeight * scale).toInt()
-        val left = (measuredWidth - w) / 2
-        val top = (measuredHeight - h) / 2
+        val fit = minOf(measuredWidth.toFloat() / pictureWidth, measuredHeight.toFloat() / pictureHeight)
+        val w = (pictureWidth * fit * zoom).toInt()
+        val h = (pictureHeight * fit * zoom).toInt()
+        // Keep the picture from being dragged out of view.
+        val limitX = ((w - measuredWidth) / 2f).coerceAtLeast(0f)
+        val limitY = ((h - measuredHeight) / 2f).coerceAtLeast(0f)
+        panX = panX.coerceIn(-limitX, limitX)
+        panY = panY.coerceIn(-limitY, limitY)
+        val left = ((measuredWidth - w) / 2f + panX).toInt()
+        val top = ((measuredHeight - h) / 2f + panY).toInt()
         pictureRect.set(left, top, left + w, top + h)
         surfaceView.measure(
             MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)
         )
+    }
+
+    private fun setZoom(value: Float, focusX: Float, focusY: Float) {
+        val next = value.coerceIn(1f, MAX_ZOOM)
+        val ratio = next / zoom
+        // The point under the fingers stays where it is.
+        panX = (focusX - width / 2f) * (1 - ratio) + panX * ratio
+        panY = (focusY - height / 2f) * (1 - ratio) + panY * ratio
+        zoom = next
+        requestLayout()
+    }
+
+    private fun adjust(event: MotionEvent) {
+        scaleDetector.onTouchEvent(event)
+        var x = 0f
+        var y = 0f
+        for (i in 0 until event.pointerCount) {
+            x += event.getX(i) / event.pointerCount
+            y += event.getY(i) / event.pointerCount
+        }
+        if (event.actionMasked == MotionEvent.ACTION_MOVE) {
+            panX += x - lastFocusX
+            panY += y - lastFocusY
+            requestLayout()
+        }
+        if (event.actionMasked == MotionEvent.ACTION_POINTER_UP) {
+            // The average jumps when a finger lifts, so start again from the next move.
+            val rest = (0 until event.pointerCount).filter { it != event.actionIndex }
+            x = rest.map { event.getX(it) }.average().toFloat()
+            y = rest.map { event.getY(it) }.average().toFloat()
+        }
+        lastFocusX = x
+        lastFocusY = y
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
@@ -64,6 +128,10 @@ class TvMirrorView @JvmOverloads constructor(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (isAdjusting) {
+            adjust(event)
+            return true
+        }
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (!acceptsTouch || !pictureRect.contains(event.x.toInt(), event.y.toInt())) return false

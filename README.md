@@ -1,40 +1,45 @@
-# WebCast TV — 安卓电视沉浸式网页投屏与无线触控遥控器
+# WebCast TV
 
-专为 **Android TV（索尼 BRAVIA 等）+ Android 手机** 设计的局域网网页投屏与 App 内触控遥控器。采用**单 APK 双模式架构**，同一个安装包同时适用于电视与手机，无需云端服务器、无需手动配置 IP。
+Put your vibe-coded web pages on the TV.
 
-## 核心特性
+AI makes it quick to build a page: a 3D model, a dashboard, a slide deck, a small game for the kids. Showing it on the big screen is the slow part, because you usually have to deploy it, mirror your phone, and then struggle with the TV remote. WebCast TV skips all that. Send an HTML file or a URL from your phone, the TV opens it full screen, and you control it from your phone while seeing the TV picture.
 
-- **单 APK 双模式自动识别**：安装同一 APK 后，电视端自动进入「电视接收端」，手机端自动进入「手机遥控端」，界面亦支持随时手动双向切换。
-- **零配置双通道局域网发现**：内置 **UDP 广播（`8767` 端口）+ Android NSD / mDNS（`_webcasttv._tcp.`）** 双通道发现，同一局域网打开即自动配对直连；电视端同时内置 `8765` 端口免安装网页版遥控器（扫码即用）。
-- **沉浸式大屏网页展示**：全屏隐藏系统栏、屏幕常亮、默认桌面版 User-Agent（一键切换桌面/移动版），适合投屏演示 PPT/Slidev/Reveal.js、Figma 原型与数据看板。
-- **看着画面直接操作**：手机遥控端点「看着画面操作」，横屏显示电视当前网页，手指在画面上的动作原样传给电视：
-  - 点击、滑动、长按、双指捏合与平移都由网页自己响应，适合 3D 模型、地图等需要多点触控的页面
-  - 电视录制屏幕并用 H.264 实时回传，首次使用需用电视遥控器允许一次，电视端 App 重启后需再次允许
-  - 仅在手机打开操作页且电视端 App 处于前台时回传；手机和电视需安装同一版本，网页版遥控器暂不支持
-- **笔记本级虚拟触控板（含鼠标左右键）**：
-  - 单指滑动控制电视端虚拟悬浮指针（支持触发网页 `:hover`，闲置 5 秒自动隐藏）
-  - 单指轻触 / 独立左键按钮：鼠标左键点击（蓝色波纹反馈）
-  - 双指轻触 / 独立右键按钮：鼠标右键菜单（琥珀色波纹反馈，派发 DOM `contextmenu` 事件）
-  - 单指长按拖动：拖拽网页滑块或元素
-  - 双指滑动：平滑滚动（自动识别指针下方的嵌套滚动容器）
-- **手机输入法打字上屏 & 演示快捷键**：支持手机中文输入法直接向电视网页焦点输入框注入文本（兼容 React/Vue 受控组件），内置方向键、退格、空格、ESC、前进/后退/刷新，并支持从手机浏览器/微信通过**系统分享菜单**一键投屏网址。
-- **安装 APK 到电视**：在手机 App 或网页版遥控器选择单个 `.apk`，经局域网传到电视后用遥控器确认安装；首次使用需在电视上允许安装未知应用，不支持 `.xapk`、`.apks` 拆分包
-- **全界面响应式自适应布局**：手机端与电视端均支持横竖屏、小屏、分屏、输入法弹出及系统大字号自适应；手机横握时自动切换为左触控板、右控制面板的 16:9 宽屏双栏布局，旋转不断连。
+- **No deployment**: send a single HTML file and open it, or cast any URL.
+- **Rendered by the TV**: the page is laid out for the big screen instead of being a stretched copy of your phone.
+- **Feels like touching the page**: taps, swipes, pinches and other multi-finger gestures go straight to the page.
 
-## 本地编译
+It runs on Android TV and Android phones. Install the same APK on both and connect them to the same Wi-Fi. There is no account and no cloud service. The app's interface is currently in Chinese.
 
-要求 **JDK 17** 与 **Android SDK 35**：
+## Features
+
+- **One APK, two modes**: it acts as the receiver on a TV and as the remote on a phone. You can also switch modes by hand.
+- **Automatic discovery**: the phone finds the TV over UDP broadcast and mDNS. If that fails, enter the TV's IP address. Phones without the app can scan the QR code on the TV to use the web remote.
+- **Live view control** (看着画面操作): shows the TV picture on your phone in landscape and forwards your touches to the page. It suits 3D models, maps and other multi-touch pages.
+  - The TV records its screen and streams it as H.264. Allow this once with the TV remote, and again each time the TV app restarts.
+  - Choose between sharp (清晰, up to 1080p) and smooth (流畅, 540p with lower latency). Zoom (放大) enlarges only the picture on your phone.
+  - The TV streams only while this screen is open on the phone and the TV app is in the foreground.
+- **Trackpad** (触控板): slide one finger to move the pointer, tap to click, hold and slide to drag, and use the strip on the right to scroll. The same screen has arrow keys, Space, Backspace, Esc and text input.
+- **TV files** (电视文件): send files to the TV, check free space, open single-file HTML pages, view images, play videos and install APKs.
+  - Files are stored in the app's own folder and are removed when you uninstall the app. APKs are deleted after they install successfully.
+  - The app always leaves 500 MB free on the TV. APK installs must be confirmed on the TV, and split packages (`.xapk`, `.apks`) are not supported.
+  - Any device on the same network can send, list and delete files without pairing.
+- **History** (打开记录): search, favorite and reopen the pages and files you have shown. History stays on the phone.
+- **Share menu**: share a link or a file to WebCast TV from another app. A single HTML page, image or video opens on the TV as soon as it is sent.
+
+## Build
+
+You need **JDK 17**, **Android SDK 35** and **Gradle 8.9**:
 
 ```bash
 gradle :app:assembleRelease
 ```
 
-输出安装包位于 `app/build/outputs/apk/release/`。
+The APK is written to `app/build/outputs/apk/release/`.
 
-## 局域网端口与协议
+## Ports
 
-| 端口 | 协议 | 用途 |
+| Port | Protocol | Purpose |
 | --- | --- | --- |
-| `8765` | HTTP | 免安装手机扫码网页版遥控器，接收 APK 安装包 |
-| `8766` | WebSocket | 实时投屏、触控指针、左右键、滚轮、键盘与多点触控指令，回传电视画面 |
-| `8767` | UDP | 局域网零配置广播自动发现 |
+| `8765` | HTTP | Web remote and file transfer |
+| `8766` | WebSocket | Casting, pointer, touch and keyboard commands, and the live TV picture |
+| `8767` | UDP | Device discovery on the local network |

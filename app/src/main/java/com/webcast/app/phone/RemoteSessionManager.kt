@@ -14,20 +14,22 @@ import org.json.JSONObject
 object RemoteSessionManager {
 
     interface UiObserver {
-        fun onConnectionChanged(connected: Boolean, label: String)
-        fun onTvStateUpdated(state: JSONObject)
-        fun onDevicesUpdated(devices: List<DiscoveredTv>)
-        fun onInstallStatus(message: String) = Unit
+        fun onConnectionChanged(connected: Boolean, label: String) = Unit
+        fun onTvStateUpdated(state: JSONObject) = Unit
+        fun onDevicesUpdated(devices: List<DiscoveredTv>) = Unit
+        fun onNotice(message: String) = Unit
+        fun onFilesChanged() = Unit
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var initialized = false
     private var scanner: LanDiscoveryScanner? = null
+    private var historyStore: HistoryStore? = null
 
     val discoveredTvs = linkedMapOf<String, DiscoveredTv>()
     var isConnected: Boolean = false
         private set
-    var statusLabel: String = "正在搜寻局域网电视..."
+    var statusLabel: String = "正在查找"
         private set
     var lastTvState: JSONObject? = null
         private set
@@ -54,11 +56,18 @@ object RemoteSessionManager {
         onStateReceived = { state ->
             mainHandler.post {
                 lastTvState = state
+                historyStore?.onTvState(state)
                 observer?.onTvStateUpdated(state)
             }
         },
-        onInstallStatus = { message ->
-            mainHandler.post { observer?.onInstallStatus(message) }
+        onNotice = { json ->
+            mainHandler.post {
+                if (json.optString("type") == "notice") {
+                    observer?.onNotice(json.optString("message"))
+                } else {
+                    observer?.onFilesChanged()
+                }
+            }
         },
         onMirrorMessage = { mirrorListener?.onMirrorMessage(it) },
         onMirrorFrame = { mirrorListener?.onMirrorFrame(it) }
@@ -68,6 +77,7 @@ object RemoteSessionManager {
         if (initialized) return
         initialized = true
         val appCtx = context.applicationContext
+        historyStore = HistoryStore.get(appCtx)
         scanner = LanDiscoveryScanner(appCtx) { tv ->
             mainHandler.post {
                 discoveredTvs[tv.endpoint] = tv

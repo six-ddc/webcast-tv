@@ -1,3 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WebCast TV</string>
+    <string name="tv_wait_title">打开手机上的\nWebCast TV</string>
+    <string name="tv_wait_hint">连同一个 Wi-Fi，会自动连上。\n没装 App 就用手机扫这个码。</string>
+    <string name="tv_connected_title">手机已连上</string>
+    <string name="tv_connected_hint">在手机上输入网址，或者传一个文件过来。</string>
+    <string name="url_hint">输入网址，投到电视</string>
 </resources>

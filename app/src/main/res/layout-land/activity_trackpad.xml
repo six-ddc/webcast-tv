@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="top"
+    android:orientation="horizontal"
+    android:background="@color/ground"
+    android:fitsSystemWindows="true"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="16dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:layout_weight="1.4"
+        android:layout_marginEnd="20dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:background="@drawable/bg_pad"
+            android:clipToOutline="true"
+            android:layout_weight="1">
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1">
+
+                <TextView
+                    style="@style/Text.Muted"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|start"
+                    android:layout_marginStart="22dp"
+                    android:layout_marginBottom="22dp"
+                    android:lineSpacingExtra="7dp"
+                    android:text="滑动移动指针\n轻点是左键\n按住再滑可以拖拽" />
+
+                <com.webcast.app.phone.TrackpadView
+                    android:id="@+id/trackpadView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="触控板" />
+            </FrameLayout>
+
+            <com.webcast.app.phone.ScrollStripView
+                android:id="@+id/scrollStrip"
+                android:layout_width="60dp"
+                android:layout_height="match_parent"
+                android:contentDescription="上下滑动来滚动网页" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:layout_marginTop="3dp">
+
+            <TextView
+                android:id="@+id/btnMouseLeft"
+                style="@style/Button.Flat"
+                android:layout_width="0dp"
+                android:layout_height="60dp"
+                android:layout_weight="1"
+                android:text="左键"
+                android:background="@drawable/bg_mouse_left" />
+
+            <TextView
+                android:id="@+id/btnMouseRight"
+                style="@style/Button.Flat"
+                android:layout_width="0dp"
+                android:layout_height="60dp"
+                android:layout_weight="1"
+                android:layout_marginStart="3dp"
+                android:text="右键"
+                android:background="@drawable/bg_mouse_right" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btnUp"
+                style="@style/IconButton"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:src="@drawable/ic_back"
+                android:contentDescription="返回"
+                android:layout_marginStart="-11dp" />
+
+            <TextView
+                style="@style/Text.Title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="触控板" />
+        </LinearLayout>
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/bg_keys"
+            android:clipToOutline="true">
+
+            <ImageButton
+                android:id="@+id/btnKeyLeft"
+                style="@style/IconButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:src="@drawable/ic_back"
+                android:contentDescription="左"
+                android:background="@drawable/bg_flat_key"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/btnKeyUp"
+                style="@style/IconButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:src="@drawable/ic_up"
+                android:contentDescription="上"
+                android:background="@drawable/bg_flat_key"
+                android:layout_weight="1"
+                android:layout_marginStart="2dp" />
+
+            <ImageButton
+                android:id="@+id/btnKeyDown"
+                style="@style/IconButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:src="@drawable/ic_down"
+                android:contentDescription="下"
+                android:background="@drawable/bg_flat_key"
+                android:layout_weight="1"
+                android:layout_marginStart="2dp" />
+
+            <ImageButton
+                android:id="@+id/btnKeyRight"
+                style="@style/IconButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:src="@drawable/ic_fwd"
+                android:contentDescription="右"
+                android:background="@drawable/bg_flat_key"
+                android:layout_weight="1"
+                android:layout_marginStart="2dp" />
+
+            <TextView
+                android:id="@+id/btnKeySpace"
+                style="@style/Button.Flat"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:text="空格"
+                android:layout_weight="1"
+                android:layout_marginStart="2dp" />
+
+            <TextView
+                android:id="@+id/btnKeyBackspace"
+                style="@style/Button.Flat"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:text="退格"
+                android:layout_weight="1"
+                android:layout_marginStart="2dp" />
+
+            <TextView
+                android:id="@+id/btnKeyEsc"
+                style="@style/Button.Flat"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:text="Esc"
+                android:layout_weight="1"
+                android:layout_marginStart="2dp" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:background="@drawable/bg_field"
+                android:paddingStart="18dp"
+                android:paddingEnd="6dp">
+
+                <EditText
+                    android:id="@+id/etRemoteText"
+                    style="@style/Field"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="给电视输入文字"
+                    android:inputType="text"
+                    android:imeOptions="actionSend|flagNoExtractUi" />
+
+                <TextView
+                    android:id="@+id/btnSendText"
+                    style="@style/Button.Strong"
+                    android:layout_width="wrap_content"
+                    android:layout_height="42dp"
+                    android:minHeight="0dp"
+                    android:text="发送" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>

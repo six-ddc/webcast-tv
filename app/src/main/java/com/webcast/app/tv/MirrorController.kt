@@ -25,6 +25,7 @@ class MirrorController(
         activity.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
     private var streamer: ScreenStreamer? = null
     private var watching = false
+    private var fast = false
     private var inForeground = false
     private var asking = false
 
@@ -45,12 +46,13 @@ class MirrorController(
             activity.windowManager.defaultDisplay.getRealSize(it)
         }
 
-    fun onWatchersChanged(hasWatchers: Boolean) {
+    fun onWatchersChanged(hasWatchers: Boolean, preferFast: Boolean) {
         watching = hasWatchers
+        fast = preferFast
         val current = streamer
         when {
             !hasWatchers -> current?.pause()
-            current != null -> if (inForeground) current.start()
+            current != null -> if (inForeground) current.start(fast)
             else -> askPermission()
         }
     }
@@ -61,7 +63,7 @@ class MirrorController(
 
     fun onStart() {
         inForeground = true
-        if (watching) streamer?.start()
+        if (watching) streamer?.start(fast)
     }
 
     /** Stops streaming so that other apps on the TV are never sent to the phone. */
@@ -106,7 +108,7 @@ class MirrorController(
             streamer = ScreenStreamer(
                 projection, size.x, size.y, activity.resources.displayMetrics.densityDpi, output
             ) { activity.runOnUiThread { onProjectionStopped() } }
-            if (watching && inForeground) streamer?.start()
+            if (watching && inForeground) streamer?.start(fast)
         } catch (e: Exception) {
             Log.e("MirrorController", "Cannot start screen capture", e)
             ProjectionService.stop(activity)

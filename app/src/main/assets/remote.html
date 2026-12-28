@@ -2,172 +2,165 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>WebCast 网页遥控器</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>WebCast TV 遥控器</title>
   <style>
-    :root { --bg:#070b14; --card:#111827; --border:#1f2937; --btn:#1e293b; --accent:#38bdf8; --amber:#fbbf24; --text:#f8fafc; --muted:#94a3b8; }
+    :root { --ground:#26292b; --raised:#303538; --key:#373c3f; --key2:#454b4f; --line:#41474a; --text:#f3f2ed; --muted:#b3b9bb; --accent:#f2c14e; --ink:#1f2123; }
     * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); padding:max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; gap:10px; }
-    .header { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-    .brand { font-size:clamp(16px, 4.5vw, 19px); font-weight:700; white-space:nowrap; }
-    .pill { display:inline-flex; align-items:center; gap:6px; background:#151f32; border:1px solid #26354d; border-radius:999px; padding:4px 10px; font-size:12px; color:#f59e0b; max-width:62%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .pill.ok { color:#10b981; }
-    .dot { width:7px; height:7px; flex-shrink:0; border-radius:50%; background:currentColor; }
-    .main-grid { flex:1; display:flex; flex-direction:column; gap:10px; min-height:0; }
-    .left-pane, .right-pane { display:flex; flex-direction:column; gap:10px; }
-    .left-pane { flex:1; min-height:0; }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:10px; display:flex; flex-direction:column; gap:8px; }
-    .row { display:flex; gap:8px; align-items:center; }
-    input { flex:1; min-width:0; background:#0d1424; border:1px solid #263248; color:var(--text); border-radius:12px; padding:10px 12px; font-size:14px; outline:none; }
-    input:focus { border-color:var(--accent); }
-    button { background:var(--btn); color:var(--text); border:1px solid #2d3b52; border-radius:12px; padding:10px 10px; font-size:clamp(11px, 3.2vw, 13px); font-weight:600; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    button.primary { background:var(--accent); color:#070b14; border-color:var(--accent); }
-    button.amber { color:var(--amber); }
-    button:active { opacity:0.75; }
-    #pad { flex:1; min-height:170px; background:linear-gradient(135deg,#131d33,#0b1221); border:1px solid #253450; border-radius:18px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--muted); font-size:12px; touch-action:none; user-select:none; text-align:center; padding:14px; line-height:1.6; }
-    .mouse-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-    .grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; }
-    .sub { font-size:12px; color:#64748b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    @media (orientation: landscape) and (min-width: 560px) {
-      .main-grid { flex-direction:row; }
-      .left-pane { flex:1.05; }
-      .right-pane { flex:1; overflow-y:auto; }
-    }
+    body { margin:0; background:var(--ground); color:var(--text); font:16px/1.45 system-ui,-apple-system,"PingFang SC",sans-serif; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; gap:12px; padding:max(12px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left)); }
+    button, input { font:inherit; color:inherit; border:0; background:none; padding:0; }
+    button { cursor:pointer; }
+    button:active { opacity:.7; }
+    :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+    header { display:flex; align-items:center; gap:8px; height:40px; }
+    #dot { width:8px; height:8px; border-radius:50%; background:var(--accent); }
+    #dot.ok { background:#6fcf9c; }
+    h1 { margin:0; flex:1; min-width:0; font-size:17px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .muted { color:var(--muted); font-size:14px; }
+    .field { display:flex; align-items:center; height:54px; padding:0 6px 0 18px; border-radius:16px; background:var(--key); }
+    .field input { flex:1; min-width:0; height:44px; outline-offset:-2px; }
+    .field input::placeholder { color:var(--muted); opacity:1; }
+    .field button { height:42px; padding:0 16px; border-radius:11px; background:var(--key2); font-size:15px; font-weight:700; }
+    nav { display:flex; justify-content:space-between; margin:0 -11px; }
+    nav button { width:44px; height:44px; display:grid; place-items:center; }
+    #pad { flex:1; min-height:220px; display:flex; overflow:hidden; border-radius:24px 24px 8px 8px; background:var(--raised); touch-action:none; user-select:none; -webkit-user-select:none; }
+    #move { flex:1; display:flex; align-items:flex-end; padding:20px; }
+    #wheel { width:60px; padding:16px 0; text-align:center; font-size:13px; background:repeating-linear-gradient(transparent 0 20px,#7d8589 20px 22px) center/14px 100% no-repeat var(--key); }
+    #wheel span { background:var(--key); padding:4px 8px; }
+    .mouse { display:grid; grid-template-columns:1fr 1fr; gap:3px; margin-top:-9px; }
+    .mouse button { height:58px; background:var(--key); border-radius:8px 8px 8px 24px; font-weight:500; }
+    .mouse button + button { border-radius:8px 8px 24px 8px; }
+    .keys { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; overflow:hidden; border-radius:14px; }
+    .keys button { height:46px; background:var(--key); font-size:15px; display:grid; place-items:center; }
+    .file { display:flex; align-items:center; gap:12px; min-height:44px; }
+    .file button { flex:none; height:44px; padding:0 16px; border-radius:14px; background:var(--key); font-size:15px; font-weight:700; }
+    #fileMsg { flex:1; min-width:0; overflow-wrap:anywhere; }
+    #fileAct { background:var(--accent); color:var(--ink); }
   </style>
 </head>
 <body>
-  <div class="header">
-    <span class="brand">WebCast 遥控器</span>
-    <span id="pill" class="pill"><span class="dot"></span><span id="st">正在连接...</span></span>
+  <header><span id="dot"></span><h1 id="title">WebCast TV</h1><span id="st" class="muted">正在连接</span></header>
+  <form class="field" onsubmit="castUrl(); return false;"><input id="urlInput" type="text" inputmode="url" autocapitalize="off" aria-label="网址" placeholder="输入网址，投到电视" /><button>投屏</button></form>
+  <nav>
+    <button aria-label="后退" onclick="nav('back')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"></path></svg></button>
+    <button aria-label="前进" onclick="nav('forward')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <button aria-label="刷新" onclick="nav('reload')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"></path></svg></button>
+    <button aria-label="切换桌面版或手机版网页" onclick="nav('toggle_ua')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 5h18v11H3zM9 20h6M12 16v4"></path></svg></button>
+    <button aria-label="显示或隐藏电视等待页" onclick="nav('toggle_pairing')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 5h18v12H3zM8 21h8"></path></svg></button>
+  </nav>
+  <div id="pad"><div id="move" class="muted">滑动移动指针<br>轻点是左键<br>按住再滑可以拖拽</div><div id="wheel"><span>滚动</span></div></div>
+  <div class="mouse"><button onclick="send({type:'cursor_click'})">左键</button><button onclick="send({type:'cursor_right_click'})">右键</button></div>
+  <div class="keys">
+    <button aria-label="左" onclick="key('ArrowLeft')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"></path></svg></button><button aria-label="上" onclick="key('ArrowUp')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 15l6-6 6 6"></path></svg></button><button aria-label="下" onclick="key('ArrowDown')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 9l6 6 6-6"></path></svg></button><button aria-label="右" onclick="key('ArrowRight')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button><button onclick="key('Space')">空格</button><button onclick="key('Backspace')">退格</button><button onclick="key('Escape')">Esc</button>
   </div>
-
-  <div class="main-grid">
-    <div class="left-pane">
-      <div id="pad"><strong style="font-size:14px;color:#cbd5e1;margin-bottom:4px;">触控板</strong>单指滑动移指针 · 轻触左键 · 双指轻触右键<br/>双指上下滚动页面</div>
-      <div class="mouse-row">
-        <button onclick="send({type:'cursor_click'})">鼠标左键</button>
-        <button class="amber" onclick="send({type:'cursor_right_click'})">鼠标右键</button>
-      </div>
-    </div>
-
-    <div class="right-pane">
-      <div class="card">
-        <div class="row">
-          <input id="urlInput" type="url" placeholder="粘贴或输入演示网址..." />
-          <button class="primary" onclick="castUrl()">投屏</button>
-        </div>
-        <div id="title" class="sub">等待投屏网页...</div>
-      </div>
-
-      <div class="card">
-        <div class="row">
-          <input id="textInput" type="text" placeholder="向电视网页输入框打字..." />
-          <button onclick="sendText(false)">输入</button>
-          <button class="primary" onclick="sendText(true)">发送 ↵</button>
-        </div>
-      </div>
-
-      <div class="grid">
-        <button onclick="nav('back')">← 后退</button>
-        <button onclick="nav('forward')">前进 →</button>
-        <button onclick="nav('reload')">↻ 刷新</button>
-        <button onclick="nav('toggle_ua')" style="color:#38bdf8;">桌面版</button>
-        <button onclick="key('ArrowLeft')">◀</button>
-        <button onclick="key('ArrowUp')">▲</button>
-        <button onclick="key('ArrowDown')">▼</button>
-        <button onclick="key('ArrowRight')">▶</button>
-        <button onclick="key('Backspace')">⌫ 退格</button>
-        <button onclick="key('Space')">空格</button>
-        <button onclick="key('Escape')">ESC</button>
-        <button onclick="nav('toggle_pairing')" style="color:#38bdf8;">二维码</button>
-      </div>
-      <button id="apkBtn" onclick="pickApk()" style="color:#38bdf8;">安装 APK 到电视</button>
-      <input id="apkInput" type="file" hidden onchange="uploadApk(this.files[0]); this.value='';" />
-      <div id="apkMsg" class="sub" style="white-space:normal;"></div>
-    </div>
-  </div>
+  <form class="field" onsubmit="sendText(); return false;"><input id="textInput" type="text" aria-label="输入文字" placeholder="给电视输入文字" /><button>发送</button></form>
+  <div class="file"><button id="fileBtn" onclick="pickFile()">传文件</button><span id="fileMsg" class="muted" role="status">安装包、网页、图片或视频</span><button id="fileAct" hidden></button></div>
+  <input id="fileInput" type="file" hidden onchange="uploadFile(this.files[0]); this.value='';" />
 
   <script>
-    const wsUrl = `ws://${location.hostname}:__WS_PORT__`;
+    const $ = id => document.getElementById(id);
     let ws;
     function connect() {
-      ws = new WebSocket(wsUrl);
-      ws.onopen = () => { document.getElementById('pill').classList.add('ok'); document.getElementById('st').textContent = '已连接电视'; };
-      ws.onclose = () => { document.getElementById('pill').classList.remove('ok'); document.getElementById('st').textContent = '重连中...'; setTimeout(connect, 1500); };
-      ws.onmessage = (ev) => { try { const m = JSON.parse(ev.data); if (m.type === 'state') document.getElementById('title').textContent = m.title || m.url || '等待投屏网页...'; if (m.type === 'install_status') apkMessage(m.message); } catch (e) {} };
+      ws = new WebSocket(`ws://${location.hostname}:__WS_PORT__`);
+      ws.onopen = () => { $('dot').classList.add('ok'); $('st').textContent = '已连接'; };
+      ws.onclose = () => { $('dot').classList.remove('ok'); $('st').textContent = '正在重连'; setTimeout(connect, 1500); };
+      ws.onmessage = e => {
+        let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+        if (m.type === 'state') $('title').textContent = m.title || 'WebCast TV';
+        if (m.type === 'notice') $('fileMsg').textContent = m.message;
+      };
     }
     function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
-    function castUrl() { const el = document.getElementById('urlInput'); if (el.value.trim()) send({ type: 'open_url', url: el.value.trim() }); }
-    function sendText(submit) { const el = document.getElementById('textInput'); if (el.value) { send({ type: 'input_text', text: el.value, submit }); el.value = ''; } else if (submit) key('Enter'); }
     function nav(action) { send({ type: 'nav', action }); }
     function key(k) { send({ type: 'key', key: k }); }
+    function castUrl() { const el = $('urlInput'); if (el.value.trim()) { send({ type: 'open_url', url: el.value.trim() }); el.blur(); } }
+    function sendText() { const el = $('textInput'); if (el.value) { send({ type: 'input_text', text: el.value, submit: true }); el.value = ''; } else key('Enter'); }
 
-    const apkBtn = document.getElementById('apkBtn');
-    let apkXhr = null;
-    function apkMessage(text) { document.getElementById('apkMsg').textContent = text; }
-    function pickApk() { if (apkXhr) apkXhr.abort(); else document.getElementById('apkInput').click(); }
-    function postApk(path, body, onProgress) {
+    // Only the first finger counts, and where it lands decides between moving and scrolling.
+    const SLOP = 8, HOLD_MS = 400;
+    let finger = null;
+    const find = list => [...list].find(t => finger && t.identifier === finger.id);
+    let rolling = 0;
+    $('pad').addEventListener('touchstart', e => {
+      e.preventDefault();
+      if (finger) return;
+      cancelAnimationFrame(rolling);
+      const t = e.changedTouches[0];
+      finger = { id: t.identifier, wheel: $('wheel').contains(t.target), sx: t.clientX, sy: t.clientY, x: t.clientX, y: t.clientY, moved: false, drag: false, v: 0, at: e.timeStamp };
+      if (!finger.wheel) finger.hold = setTimeout(() => { finger.drag = true; if (navigator.vibrate) navigator.vibrate(20); send({ type: 'drag_start' }); }, HOLD_MS);
+    }, { passive: false });
+    $('pad').addEventListener('touchmove', e => {
+      e.preventDefault();
+      const t = find(e.changedTouches); if (!t) return;
+      const f = finger;
+      if (f.wheel) {
+        const dy = f.y - t.clientY, dt = Math.max(1, e.timeStamp - f.at);
+        f.v = 0.6 * f.v + 0.4 * dy / dt; f.y = t.clientY; f.at = e.timeStamp;
+        send({ type: 'scroll', dx: 0, dy: dy * 1.6 });
+        return;
+      }
+      if (!f.moved && !f.drag) {
+        if (Math.hypot(t.clientX - f.sx, t.clientY - f.sy) <= SLOP) return;
+        f.moved = true; clearTimeout(f.hold); f.x = t.clientX; f.y = t.clientY; return;
+      }
+      const dx = t.clientX - f.x, dy = t.clientY - f.y, gain = Math.min(4.5, 1.8 + Math.hypot(dx, dy) / 6);
+      f.x = t.clientX; f.y = t.clientY;
+      send({ type: 'cursor_move', dx: dx * gain, dy: dy * gain });
+    }, { passive: false });
+    function lift(e, cancelled) {
+      if (!find(e.changedTouches)) return;
+      const f = finger; finger = null; clearTimeout(f.hold);
+      if (f.wheel) { if (!cancelled && e.timeStamp - f.at < 60) roll(f.v); }
+      else if (f.drag) send({ type: 'drag_end' });
+      else if (!f.moved && !cancelled) send({ type: 'cursor_click' });
+    }
+    $('pad').addEventListener('touchend', e => lift(e, false));
+    $('pad').addEventListener('touchcancel', e => lift(e, true));
+    function roll(v) {
+      let last = performance.now();
+      const step = now => {
+        const dt = now - last; last = now;
+        send({ type: 'scroll', dx: 0, dy: v * dt * 1.6 });
+        v *= Math.exp(-dt / 325);
+        if (Math.abs(v) > 0.02) rolling = requestAnimationFrame(step);
+      };
+      rolling = requestAnimationFrame(step);
+    }
+
+    let xhr = null;
+    function pickFile() { if (xhr) xhr.abort(); else $('fileInput').click(); }
+    function post(path, body, onProgress) {
       return new Promise((resolve, reject) => {
-        const xhr = apkXhr = new XMLHttpRequest();
-        xhr.open('POST', path);
-        xhr.setRequestHeader('X-WebCast', '1');
-        if (onProgress) xhr.upload.onprogress = onProgress;
-        xhr.onload = () => { try { const r = JSON.parse(xhr.responseText); r.error ? reject(r.error) : resolve(); } catch (e) { reject('传输失败，请重试'); } };
-        xhr.onerror = () => reject('传输失败，请检查电视连接后重试');
-        xhr.onabort = () => reject('已取消传输');
-        xhr.send(body);
+        const x = new XMLHttpRequest();
+        if (onProgress) { xhr = x; x.upload.onprogress = onProgress; }
+        x.open('POST', path);
+        x.setRequestHeader('X-WebCast', '1');
+        x.onload = () => { let r; try { r = JSON.parse(x.responseText); } catch (e) { return reject('电视没有正常响应，请重试'); } r.error ? reject(r.error) : resolve(r); };
+        x.onerror = () => reject('连不上电视，请检查 Wi-Fi');
+        x.onabort = () => reject('已取消传输');
+        x.send(body || '');
       });
     }
-    async function uploadApk(file) {
+    const ACTIONS = { apk: ['安装', 'install'], web: ['打开', 'open'], image: ['查看', 'open'], video: ['播放', 'open'] };
+    async function uploadFile(file) {
       if (!file) return;
-      apkMessage('');
+      const name = encodeURIComponent(file.name);
+      $('fileAct').hidden = true;
       try {
-        await postApk('/apk/prepare', '');
-        await postApk('/apk?name=' + encodeURIComponent(file.name), file, e => { apkBtn.textContent = `正在传输 ${Math.floor(e.loaded * 100 / e.total)}% · 点此取消`; });
-        apkMessage(`${file.name} 已传到电视，请在电视上确认安装`);
-      } catch (e) { apkMessage(String(e)); }
-      apkXhr = null;
-      apkBtn.textContent = '安装 APK 到电视';
+        await post(`/files/check?name=${name}&size=${file.size}`);
+        $('fileBtn').textContent = '取消';
+        const sent = await post(`/files?name=${name}`, file, e => { $('fileMsg').textContent = `${file.name} 已传 ${Math.floor(e.loaded * 100 / e.total)}%`; });
+        $('fileMsg').textContent = `${sent.file.name} 已传到电视`;
+        const action = ACTIONS[sent.file.kind];
+        if (action) {
+          $('fileAct').textContent = action[0];
+          $('fileAct').hidden = false;
+          $('fileAct').onclick = () => post(`/files/${action[1]}?name=${encodeURIComponent(sent.file.name)}`).catch(m => { $('fileMsg').textContent = m; });
+        }
+      } catch (message) { $('fileMsg').textContent = message; }
+      xhr = null;
+      $('fileBtn').textContent = '传文件';
     }
-
-    const pad = document.getElementById('pad');
-    let lx=0, ly=0, sx=0, sy=0, t2x=0, t2y=0, t2time=0, moved=false, two=false, twoMoved=false;
-    pad.addEventListener('touchstart', e => {
-      e.preventDefault();
-      if (e.touches.length === 2) {
-        two = true; twoMoved = false; t2time = Date.now();
-        t2x = lx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-        t2y = ly = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      } else if (e.touches.length === 1) {
-        two = false; moved = false;
-        sx = lx = e.touches[0].clientX; sy = ly = e.touches[0].clientY;
-      }
-    }, { passive: false });
-
-    pad.addEventListener('touchmove', e => {
-      e.preventDefault();
-      if (e.touches.length === 2) {
-        two = true;
-        const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-        const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-        if (Math.hypot(cx - t2x, cy - t2y) > 14) twoMoved = true;
-        if (twoMoved) send({ type: 'scroll', dx: (lx - cx) * 2.2, dy: (ly - cy) * 2.2 });
-        lx = cx; ly = cy;
-      } else if (e.touches.length === 1 && !two) {
-        const cx = e.touches[0].clientX, cy = e.touches[0].clientY;
-        if (Math.hypot(cx - sx, cy - sy) > 8) moved = true;
-        send({ type: 'cursor_move', dx: (cx - lx) * 2.4, dy: (cy - ly) * 2.4 });
-        lx = cx; ly = cy;
-      }
-    }, { passive: false });
-
-    pad.addEventListener('touchend', e => {
-      if (e.touches.length === 0) {
-        if (two && !twoMoved && (Date.now() - t2time) < 350) send({ type: 'cursor_right_click' });
-        else if (!two && !moved) send({ type: 'cursor_click' });
-        two = false; twoMoved = false;
-      }
-    });
     connect();
   </script>
 </body>

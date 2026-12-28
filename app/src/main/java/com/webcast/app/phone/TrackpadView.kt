@@ -1,19 +1,17 @@
 package com.webcast.app.phone
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import kotlin.math.hypot
 
 /**
- * Laptop-grade virtual touchpad:
- * - 1-finger slide: move virtual cursor with smooth acceleration
- * - 1-finger tap: left click
- * - 2-finger tap: right click (context menu)
- * - 1-finger long-press + slide: drag & drop
- * - 2-finger slide: smooth scroll
+ * Trackpad that follows only the first finger: slide to move the pointer, tap to click,
+ * hold and slide to drag. Distances are reported in dp.
  */
 class TrackpadView @JvmOverloads constructor(
     context: Context,
@@ -22,107 +20,88 @@ class TrackpadView @JvmOverloads constructor(
 
     interface Listener {
         fun onMove(dx: Float, dy: Float)
-        fun onLeftClick()
-        fun onRightClick()
+        fun onClick()
         fun onDragStart()
         fun onDragEnd()
-        fun onScroll(dx: Float, dy: Float)
+    }
+
+    private companion object {
+        const val LONG_PRESS_MS = 400L
     }
 
     var listener: Listener? = null
 
-    private var lastX = 0f
-    private var lastY = 0f
+    private val density = resources.displayMetrics.density
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private var pointerId = MotionEvent.INVALID_POINTER_ID
     private var downX = 0f
     private var downY = 0f
-    private var twoDownX = 0f
-    private var twoDownY = 0f
-    private var downTime = 0L
-    private var twoDownTime = 0L
+    private var lastX = 0f
+    private var lastY = 0f
     private var moved = false
-    private var twoFingerMoved = false
-    private var isTwoFinger = false
-    private var isDragging = false
+    private var dragging = false
 
-    private val longPressRunnable = Runnable {
-        if (!moved && !isTwoFinger) {
-            isDragging = true
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            listener?.onDragStart()
-        }
+    private val startDrag = Runnable {
+        dragging = true
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        listener?.onDragStart()
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 parent?.requestDisallowInterceptTouchEvent(true)
-                downX = event.x; downY = event.y
-                lastX = event.x; lastY = event.y
-                downTime = event.eventTime
+                pointerId = event.getPointerId(0)
+                downX = event.x
+                downY = event.y
+                lastX = event.x
+                lastY = event.y
                 moved = false
-                twoFingerMoved = false
-                isTwoFinger = false
-                isDragging = false
-                postDelayed(longPressRunnable, 420L)
-                return true
-            }
-            MotionEvent.ACTION_POINTER_DOWN -> {
-                removeCallbacks(longPressRunnable)
-                if (event.pointerCount == 2) {
-                    isTwoFinger = true
-                    twoFingerMoved = false
-                    twoDownTime = event.eventTime
-                    lastX = (event.getX(0) + event.getX(1)) / 2f
-                    lastY = (event.getY(0) + event.getY(1)) / 2f
-                    twoDownX = lastX
-                    twoDownY = lastY
-                }
-                return true
+                dragging = false
+                postDelayed(startDrag, LONG_PRESS_MS)
             }
             MotionEvent.ACTION_MOVE -> {
-                if (event.pointerCount >= 2) {
-                    isTwoFinger = true
-                    val cx = (event.getX(0) + event.getX(1)) / 2f
-                    val cy = (event.getY(0) + event.getY(1)) / 2f
-                    if (hypot((cx - twoDownX).toDouble(), (cy - twoDownY).toDouble()) > 16.0) {
-                        twoFingerMoved = true
-                    }
-                    if (twoFingerMoved) {
-                        listener?.onScroll((lastX - cx) * 2.5f, (lastY - cy) * 2.5f)
-                    }
-                    lastX = cx; lastY = cy
-                } else if (!isTwoFinger) {
-                    val dx = event.x - lastX
-                    val dy = event.y - lastY
-                    if (hypot((event.x - downX).toDouble(), (event.y - downY).toDouble()) > 12.0) {
-                        moved = true
-                        removeCallbacks(longPressRunnable)
-                    }
-                    val speed = hypot(dx.toDouble(), dy.toDouble()).toFloat()
-                    val gain = (1.6f + (speed / 24f)).coerceAtMost(3.8f)
-                    listener?.onMove(dx * gain, dy * gain)
-                    lastX = event.x; lastY = event.y
-                }
-                return true
+                val index = event.findPointerIndex(pointerId)
+                if (index >= 0) move(event.getX(index), event.getY(index))
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                removeCallbacks(longPressRunnable)
-                if (isDragging) {
-                    listener?.onDragEnd()
-                    isDragging = false
-                } else if (isTwoFinger && !twoFingerMoved && (event.eventTime - twoDownTime) < 350L) {
-                    performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                    listener?.onRightClick()
-                } else if (!isTwoFinger && !moved && (event.eventTime - downTime) < 350L) {
-                    performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                    listener?.onLeftClick()
-                }
-                isTwoFinger = false
-                twoFingerMoved = false
-                parent?.requestDisallowInterceptTouchEvent(false)
-                return true
+            MotionEvent.ACTION_POINTER_UP -> {
+                if (event.getPointerId(event.actionIndex) == pointerId) finish(click = !moved)
             }
+            MotionEvent.ACTION_UP -> finish(click = !moved)
+            MotionEvent.ACTION_CANCEL -> finish(click = false)
         }
-        return super.onTouchEvent(event)
+        return true
+    }
+
+    private fun move(x: Float, y: Float) {
+        if (!moved && !dragging) {
+            // Small jitter must neither move the pointer nor cancel a long press.
+            if (hypot(x - downX, y - downY) <= touchSlop) return
+            moved = true
+            removeCallbacks(startDrag)
+            lastX = x
+            lastY = y
+            return
+        }
+        val dx = (x - lastX) / density
+        val dy = (y - lastY) / density
+        lastX = x
+        lastY = y
+        val gain = (1.8f + hypot(dx, dy) / 6f).coerceAtMost(4.5f)
+        listener?.onMove(dx * gain, dy * gain)
+    }
+
+    private fun finish(click: Boolean) {
+        if (pointerId == MotionEvent.INVALID_POINTER_ID) return
+        pointerId = MotionEvent.INVALID_POINTER_ID
+        removeCallbacks(startDrag)
+        if (dragging) {
+            dragging = false
+            listener?.onDragEnd()
+        } else if (click) {
+            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            listener?.onClick()
+        }
     }
 }

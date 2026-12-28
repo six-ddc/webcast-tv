@@ -40,14 +40,16 @@ class ScreenStreamer(
     companion object {
         private const val TAG = "ScreenStreamer"
         private const val MIME = MediaFormat.MIMETYPE_VIDEO_AVC
-        private const val FRAME_RATE = 30
+        private const val MAX_FRAME_RATE = 30
+        private const val MIN_FRAME_RATE = 20
         private const val REPEAT_AFTER_US = 100_000L
         private const val MAX_PENDING_FRAMES = 12
         private const val RESUME_PENDING_FRAMES = 2
         private const val STATS_INTERVAL_MS = 2000L
-        private const val SLOW_ENCODE_MS = 80L
-        private const val SLOW_ROUNDS_BEFORE_DOWNGRADE = 2
+        private const val SLOW_ENCODE_MS = 200L
+        private const val SLOW_ROUNDS_BEFORE_DOWNGRADE = 3
         private const val MIN_FRAMES_TO_JUDGE = 15
+        private const val FAST_PRESET = 2
         private val PRESETS = listOf(1920 to 8_000_000, 1280 to 5_000_000, 960 to 3_500_000)
     }
 
@@ -62,6 +64,7 @@ class ScreenStreamer(
     private var congested = false
     private var waitingForKey = false
     private var presetIndex = 0
+    private var bestPreset = 0
     private var pictureHeight = 0
     private var slowRounds = 0
     private var frameCount = 0
@@ -91,7 +94,7 @@ class ScreenStreamer(
             frameCount = 0
             encodeMsTotal = 0
             if (slowRounds >= SLOW_ROUNDS_BEFORE_DOWNGRADE && presetIndex < PRESETS.lastIndex) {
-                presetIndex++
+                bestPreset = ++presetIndex
                 restartEncoder()
             } else {
                 handler.postDelayed(this, STATS_INTERVAL_MS)
@@ -104,8 +107,12 @@ class ScreenStreamer(
     }
 
     /** Starts streaming, or restarts it so that a newly joined phone gets a complete picture. */
-    fun start() {
-        handler.post { if (!released) restartEncoder() }
+    fun start(fast: Boolean) {
+        handler.post {
+            if (released) return@post
+            presetIndex = if (fast) FAST_PRESET else bestPreset
+            restartEncoder()
+        }
     }
 
     /** Uses the best preset the encoder accepts; presets that failed or were too slow are not retried. */
@@ -115,7 +122,7 @@ class ScreenStreamer(
             val (maxSide, bitrate) = PRESETS[presetIndex]
             if (tryStart(maxSide, bitrate)) return
             if (presetIndex == PRESETS.lastIndex) break
-            presetIndex++
+            bestPreset = ++presetIndex
         }
         output.sendMessage(JSONObject().put("type", "mirror_status").put("status", "error"))
     }
@@ -149,11 +156,11 @@ class ScreenStreamer(
             val scale = minOf(1f, maxSide.toFloat() / maxOf(screenWidth, screenHeight))
             val width = align(screenWidth * scale, caps.widthAlignment)
             val height = align(screenHeight * scale, caps.heightAlignment)
-            check(maxSide == PRESETS.last().first || caps.areSizeAndRateSupported(width, height, FRAME_RATE.toDouble())) {
-                "Encoder does not support ${width}x$height at $FRAME_RATE fps"
-            }
+            // Some encoders reach 1080p at slightly less than 30 fps, so follow what they report.
+            val rate = caps.getSupportedFrameRatesFor(width, height).upper.toInt().coerceAtMost(MAX_FRAME_RATE)
+            check(rate >= MIN_FRAME_RATE) { "Encoder only reaches $rate fps at ${width}x$height" }
             encoder.setCallback(EncoderCallback(width, height), handler)
-            encoder.configure(encoderFormat(width, height, bitrate), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            encoder.configure(encoderFormat(width, height, rate, bitrate), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             val surface = encoder.createInputSurface()
             codec = encoder
             inputSurface = surface
@@ -180,15 +187,15 @@ class ScreenStreamer(
         return (value.toInt() / step * step).coerceAtLeast(step)
     }
 
-    private fun encoderFormat(width: Int, height: Int, bitrate: Int) =
+    private fun encoderFormat(width: Int, height: Int, rate: Int, bitrate: Int) =
         MediaFormat.createVideoFormat(MIME, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
-            setInteger(MediaFormat.KEY_FRAME_RATE, FRAME_RATE)
+            setInteger(MediaFormat.KEY_FRAME_RATE, rate)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 10)
             setInteger(MediaFormat.KEY_PRIORITY, 0)
             setInteger(MediaFormat.KEY_LATENCY, 1)
-            setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, FRAME_RATE.toFloat())
+            setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, rate.toFloat())
             // Repeats sharpen the last picture after motion stops and flush encoders that hold a frame.
             setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, REPEAT_AFTER_US)
         }

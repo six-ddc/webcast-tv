@@ -4,6 +4,8 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.os.Build
+import android.provider.Settings
 
 object AppConfig {
     const val HTTP_PORT = 8765
@@ -25,6 +27,16 @@ object AppConfig {
         val hasLeanback = context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
         val hasNoTouch = !context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
         return isTvUi || hasLeanback || hasNoTouch
+    }
+
+    /** The name the person gave this device in system settings, or its model. */
+    fun deviceName(context: Context): String {
+        val custom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+            Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
+        } else {
+            null
+        }
+        return custom?.trim()?.ifEmpty { null } ?: "${Build.MANUFACTURER} ${Build.MODEL}".trim()
     }
 
     fun hasTouchscreen(context: Context): Boolean {

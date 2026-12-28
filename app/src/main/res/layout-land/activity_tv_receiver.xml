@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#070B14">
+    android:background="@color/ground">
 
     <WebView
         android:id="@+id/webView"
@@ -15,7 +17,7 @@
         android:layout_width="match_parent"
         android:layout_height="3dp"
         android:max="100"
-        android:progressTint="#38BDF8"
+        android:progressTint="@color/accent"
         android:visibility="gone" />
 
     <com.webcast.app.tv.CursorOverlayView
@@ -23,220 +25,141 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Touchscreen-only floating quick-return button when webpage is fullscreen (hidden on Sony TV) -->
     <TextView
         android:id="@+id/btnFloatingTouchMenu"
+        style="@style/Button"
         android:layout_width="wrap_content"
-        android:layout_height="36dp"
+        android:layout_height="wrap_content"
         android:layout_gravity="top|end"
         android:layout_margin="16dp"
-        android:background="@drawable/bg_floating_pill"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:paddingHorizontal="14dp"
-        android:text="← 切回手机端"
-        android:textColor="#38BDF8"
-        android:textSize="12sp"
-        android:textStyle="bold"
+        android:text="切回手机端"
         android:visibility="gone" />
 
-    <!-- Responsive Pairing Overlay: Top Bar (never clipped!) + Scroll-safe Two-Column Body -->
     <LinearLayout
         android:id="@+id/pairingOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#F2070B14"
         android:orientation="vertical"
-        android:paddingHorizontal="32dp"
-        android:paddingVertical="20dp">
+        android:background="@color/ground"
+        android:paddingStart="64dp"
+        android:paddingEnd="64dp"
+        android:paddingTop="36dp"
+        android:paddingBottom="36dp">
 
-        <!-- Pinned Top Bar: Always visible on both 360dp phone landscape and 4K Sony TV -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.14"
-                android:text="WEBCAST TV · 电视接收端"
-                android:textColor="#38BDF8"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
             <View
+                android:id="@+id/tvStatusDot"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:background="@drawable/dot_status_searching" />
+
+            <TextView
+                android:id="@+id/tvDeviceName"
+                style="@style/Text"
                 android:layout_width="0dp"
-                android:layout_height="1dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:textSize="18sp"
+                android:maxLines="1"
+                android:ellipsize="end"
                 android:layout_weight="1" />
 
             <TextView
                 android:id="@+id/btnCloseOverlay"
+                style="@style/Button"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_btn_secondary"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:paddingHorizontal="14dp"
-                android:text="隐藏引导页"
-                android:textColor="#E2E8F0"
-                android:textSize="13sp"
+                android:layout_height="wrap_content"
+                android:text="返回网页"
                 android:visibility="gone" />
 
             <TextView
                 android:id="@+id/btnSwitchToPhone"
+                style="@style/Button"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:background="@drawable/bg_floating_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:paddingHorizontal="16dp"
-                android:text="← 切回手机遥控端"
-                android:textColor="#38BDF8"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="切回手机端"
+                android:visibility="gone" />
         </LinearLayout>
 
-        <!-- Main Body: ScrollView guarantees zero clipping on small landscape screens -->
-        <ScrollView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="12dp"
-            android:layout_weight="1"
-            android:fillViewport="true"
-            android:scrollbars="none">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:layout_weight="1">
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="horizontal">
+                android:orientation="vertical"
+                android:layout_weight="1"
+                android:layout_marginEnd="48dp">
 
-                <LinearLayout
-                    android:layout_width="0dp"
+                <TextView
+                    android:id="@+id/tvWaitTitle"
+                    style="@style/Text"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:paddingEnd="28dp">
+                    android:textSize="44sp"
+                    android:textStyle="bold"
+                    android:lineSpacingMultiplier="1.15"
+                    android:text="@string/tv_wait_title" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="沉浸式网页投屏与无线遥控"
-                        android:textColor="#F8FAFC"
-                        android:textSize="28sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="全屏展示任意演示网页，手机端即为触控板、左右键与键盘"
-                        android:textColor="#94A3B8"
-                        android:textSize="15sp" />
-
-                    <!-- Live Status Pill -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:background="@drawable/bg_pill_status"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="14dp"
-                        android:paddingVertical="7dp">
-
-                        <View
-                            android:id="@+id/tvStatusDot"
-                            android:layout_width="8dp"
-                            android:layout_height="8dp"
-                            android:background="@drawable/dot_status_searching" />
-
-                        <TextView
-                            android:id="@+id/tvStatusBadge"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:text="等待手机自动发现连接..."
-                            android:textColor="#F59E0B"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <!-- Connection Steps Card -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:background="@drawable/bg_card"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="01 · 手机打开 WebCast TV App（同一局域网自动发现直连）"
-                            android:textColor="#E2E8F0"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvWsAddressText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:textColor="#64748B"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:text="02 · 未装 App 时，微信或手机浏览器扫右侧二维码即可遥控"
-                            android:textColor="#E2E8F0"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvAddressText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:textColor="#38BDF8"
-                            android:textSize="14sp" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- Compact Elevated QR Card (fits 360dp phone landscape & 4K TV cleanly) -->
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <TextView
+                    android:id="@+id/tvWaitHint"
+                    style="@style/Text.Muted"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_qr_card"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <ImageView
-                        android:id="@+id/qrImageView"
-                        android:layout_width="180dp"
-                        android:layout_height="180dp"
-                        android:contentDescription="Web Remote QR Code" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="扫码打开网页遥控器"
-                        android:textColor="#0F172A"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                    android:layout_marginTop="16dp"
+                    android:textSize="20sp"
+                    android:lineSpacingExtra="8dp"
+                    android:text="@string/tv_wait_hint" />
             </LinearLayout>
-        </ScrollView>
+
+            <FrameLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_qr_card"
+                android:padding="14dp">
+
+                <ImageView
+                    android:id="@+id/qrImageView"
+                    android:layout_width="232dp"
+                    android:layout_height="232dp"
+                    android:contentDescription="打开网页遥控器的二维码" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvAddressText"
+            style="@style/Text.Muted"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="16sp" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvNotice"
+        style="@style/Text.Row"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="32dp"
+        android:minHeight="60dp"
+        android:gravity="center_vertical"
+        android:background="@drawable/bg_notice"
+        android:textSize="18sp"
+        android:maxLines="2"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:accessibilityLiveRegion="polite"
+        android:visibility="gone" />
 </FrameLayout>

@@ -3,12 +3,14 @@ package com.webcast.app.tv
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -18,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.webkit.WebViewAssetLoader
 import com.webcast.app.R
 import com.webcast.app.core.AppConfig
 import com.webcast.app.core.NetworkUtils
@@ -25,11 +28,15 @@ import com.webcast.app.databinding.ActivityTvReceiverBinding
 import com.webcast.app.discovery.LanDiscoveryResponder
 import com.webcast.app.phone.PhoneRemoteActivity
 import org.json.JSONObject
+import java.io.File
 
-class TvReceiverActivity : AppCompatActivity() {
+class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
 
     companion object {
         private const val KEY_SAVED_URL = "saved_tv_url"
+        private const val NOTICE_MS = 6000L
+        /** Uploaded pages get their own origin, so they cannot call this app's file API. */
+        private const val LOCAL_PAGE_PREFIX = "https://appassets.androidplatform.net/files/"
         private const val DESKTOP_UA =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     }
@@ -38,7 +45,12 @@ class TvReceiverActivity : AppCompatActivity() {
     private lateinit var inputBridge: WebViewInputBridge
     private lateinit var touchInjector: TouchInjector
     private lateinit var mirrorController: MirrorController
+    private lateinit var fileStore: FileStore
     private lateinit var apkInstaller: ApkInstaller
+    @Volatile
+    private var inForeground = false
+    private val viewerPrefix = "http://127.0.0.1:${AppConfig.HTTP_PORT}/view?name="
+    private val hideNotice = Runnable { binding.tvNotice.visibility = View.GONE }
     private lateinit var server: RemoteControlServer
     private lateinit var discoveryResponder: LanDiscoveryResponder
 
@@ -58,6 +70,7 @@ class TvReceiverActivity : AppCompatActivity() {
         binding = ActivityTvReceiverBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        fileStore = FileStore(this)
         enterImmersiveMode()
         setupWebView()
         setupPairingOverlay()
@@ -66,13 +79,16 @@ class TvReceiverActivity : AppCompatActivity() {
         inputBridge = WebViewInputBridge(binding.webView, binding.cursorOverlay)
         touchInjector = TouchInjector(binding.webView) { mirrorController.screenSize }
 
-        apkInstaller = ApkInstaller(this) { message ->
-            server.broadcastState(JSONObject().put("type", "install_status").put("message", message))
-        }
+        apkInstaller = ApkInstaller(
+            activity = this,
+            store = fileStore,
+            onStatus = { message -> server.broadcast(JSONObject().put("type", "notice").put("message", message)) },
+            onFilesChanged = { onFilesChanged() }
+        )
 
         server = RemoteControlServer(
             context = this,
-            apkInstaller = apkInstaller,
+            fileRoutes = FileRoutes(fileStore, this),
             onCommand = { client, cmd -> runOnUiThread { handleRemoteCommand(client, cmd) } },
             onClientCountChanged = { count ->
                 runOnUiThread {
@@ -83,8 +99,8 @@ class TvReceiverActivity : AppCompatActivity() {
             onClientClosed = { client ->
                 runOnUiThread { touchInjector.releaseClient(client) }
             },
-            onMirrorRequested = { watching ->
-                runOnUiThread { if (!isDestroyed) mirrorController.onWatchersChanged(watching) }
+            onMirrorRequested = { watching, fast ->
+                runOnUiThread { if (!isDestroyed) mirrorController.onWatchersChanged(watching, fast) }
             },
             onFrameAcknowledged = { runOnUiThread { mirrorController.onFrameAcknowledged() } }
         )
@@ -115,12 +131,12 @@ class TvReceiverActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         mirrorController.onStart()
-        apkInstaller.onStart()
+        inForeground = true
     }
 
     override fun onStop() {
         mirrorController.onStop()
-        apkInstaller.onStop()
+        inForeground = false
         super.onStop()
     }
 
@@ -175,9 +191,9 @@ class TvReceiverActivity : AppCompatActivity() {
                 }
                 lastBackPressMs = now
                 val tip = if (isTouchDevice) {
-                    "再按一次退出，或点击右上角「切回手机遥控端」"
+                    "再按一次返回键退出，或点“切回手机端”"
                 } else {
-                    "再按一次返回键退出应用"
+                    "再按一次返回键退出"
                 }
                 Toast.makeText(this@TvReceiverActivity, tip, Toast.LENGTH_SHORT).show()
             }
@@ -206,7 +222,16 @@ class TvReceiverActivity : AppCompatActivity() {
             userAgentString = DESKTOP_UA
         }
 
+        val assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/files/") { path ->
+                fileStore.find(path)?.let { WebResourceResponse(mimeOf(it.name), null, it.inputStream()) }
+            }
+            .build()
+
         binding.webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                assetLoader.shouldInterceptRequest(request.url)
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = false
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
@@ -237,12 +262,12 @@ class TvReceiverActivity : AppCompatActivity() {
     }
 
     private fun setupPairingOverlay() {
-        val ip = NetworkUtils.getLocalIpv4Address()
-        val webRemoteUrl = "http://$ip:${AppConfig.HTTP_PORT}"
-        binding.tvAddressText.text = webRemoteUrl
-        binding.tvWsAddressText.text = "本机地址 $ip · 局域网自动发现已就绪"
-        binding.qrImageView.setImageBitmap(QrCodeGenerator.generate(webRemoteUrl, 400))
+        val address = "${NetworkUtils.getLocalIpv4Address()}:${AppConfig.HTTP_PORT}"
+        binding.tvDeviceName.text = AppConfig.deviceName(this)
+        binding.tvAddressText.text = address
+        binding.qrImageView.setImageBitmap(QrCodeGenerator.generate("http://$address", 400))
 
+        binding.btnSwitchToPhone.visibility = if (isTouchDevice) View.VISIBLE else View.GONE
         binding.btnSwitchToPhone.setOnClickListener { switchBackToPhoneMode() }
         binding.btnFloatingTouchMenu.setOnClickListener { switchBackToPhoneMode() }
         binding.btnCloseOverlay.setOnClickListener { setOverlayVisible(false) }
@@ -251,15 +276,60 @@ class TvReceiverActivity : AppCompatActivity() {
     }
 
     private fun updateConnectionBadge() {
-        if (connectedClients > 0) {
-            binding.tvStatusDot.setBackgroundResource(R.drawable.dot_status_online)
-            binding.tvStatusBadge.text = "已连接 $connectedClients 台手机遥控器"
-            binding.tvStatusBadge.setTextColor(0xFF10B981.toInt())
-        } else {
-            binding.tvStatusDot.setBackgroundResource(R.drawable.dot_status_searching)
-            binding.tvStatusBadge.text = "等待手机自动发现连接..."
-            binding.tvStatusBadge.setTextColor(0xFFF59E0B.toInt())
+        val connected = connectedClients > 0
+        binding.tvStatusDot.setBackgroundResource(
+            if (connected) R.drawable.dot_status_online else R.drawable.dot_status_searching
+        )
+        binding.tvWaitTitle.setText(if (connected) R.string.tv_connected_title else R.string.tv_wait_title)
+        binding.tvWaitHint.setText(if (connected) R.string.tv_connected_hint else R.string.tv_wait_hint)
+    }
+
+    private fun showNotice(text: String) {
+        binding.tvNotice.text = text
+        binding.tvNotice.visibility = View.VISIBLE
+        binding.tvNotice.removeCallbacks(hideNotice)
+        binding.tvNotice.postDelayed(hideNotice, NOTICE_MS)
+    }
+
+    override fun openFile(file: File) {
+        if (!inForeground) throw UserError("先在电视上打开 WebCast TV")
+        val url = when (kindOf(file.name)) {
+            Kind.WEB -> LOCAL_PAGE_PREFIX + Uri.encode(file.name)
+            Kind.IMAGE, Kind.VIDEO -> viewerPrefix + Uri.encode(file.name)
+            else -> throw UserError("电视打不开这种文件")
         }
+        runOnUiThread { openUrl(url) }
+    }
+
+    override fun installFile(file: File) {
+        if (!inForeground) throw UserError("先在电视上打开 WebCast TV")
+        apkInstaller.install(file)
+    }
+
+    override fun onFileReceived(file: File) {
+        val action = when (kindOf(file.name)) {
+            Kind.APK -> "，在手机上点“安装”"
+            Kind.WEB, Kind.IMAGE, Kind.VIDEO -> "，在手机上点一下就能打开"
+            Kind.OTHER -> ""
+        }
+        runOnUiThread { if (!isDestroyed) showNotice("收到 ${file.name}$action") }
+    }
+
+    override fun onFilesChanged() {
+        server.broadcast(JSONObject().put("type", "files_changed"))
+    }
+
+    private fun localFileName(url: String): String? = when {
+        url.startsWith(LOCAL_PAGE_PREFIX) -> Uri.parse(url).lastPathSegment
+        url.startsWith(viewerPrefix) -> Uri.parse(url).getQueryParameter("name")
+        else -> null
+    }
+
+    private fun openUrl(url: String) {
+        currentUrl = url
+        currentTitle = ""
+        setOverlayVisible(false)
+        binding.webView.loadUrl(url)
     }
 
     private fun handleTouch(client: Any, cmd: JSONObject) {
@@ -277,11 +347,7 @@ class TvReceiverActivity : AppCompatActivity() {
             "touch" -> handleTouch(client, cmd)
             "open_url" -> {
                 val rawUrl = cmd.optString("url").trim()
-                if (rawUrl.isNotEmpty()) {
-                    currentUrl = normalizeUrl(rawUrl)
-                    setOverlayVisible(false)
-                    binding.webView.loadUrl(currentUrl)
-                }
+                if (rawUrl.isNotEmpty()) openUrl(normalizeUrl(rawUrl))
             }
             "cursor_move" -> inputBridge.moveCursor(
                 cmd.optDouble("dx", 0.0).toFloat(),
@@ -327,7 +393,7 @@ class TvReceiverActivity : AppCompatActivity() {
                 if (currentUrl.isNotEmpty()) binding.webView.reload()
                 Toast.makeText(
                     this,
-                    if (isDesktopMode) "已切换为桌面版网页" else "已切换为移动版网页",
+                    if (isDesktopMode) "已换成桌面版网页" else "已换成手机版网页",
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -345,12 +411,13 @@ class TvReceiverActivity : AppCompatActivity() {
             put("type", "state")
             put("url", currentUrl)
             put("title", currentTitle)
+            put("file", localFileName(currentUrl) ?: "")
             put("canGoBack", binding.webView.canGoBack())
             put("canGoForward", binding.webView.canGoForward())
             put("desktopMode", isDesktopMode)
             put("zoom", zoomPercent)
         }
-        server.broadcastState(state)
+        server.broadcast(state)
     }
 
     private fun normalizeUrl(input: String): String = when {

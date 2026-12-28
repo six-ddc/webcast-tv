@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ground">#26292B</color>
+    <color name="raised">#303538</color>
+    <color name="key">#373C3F</color>
+    <color name="key_strong">#454B4F</color>
+    <color name="line">#41474A</color>
+    <color name="screen_off">#1B1D1F</color>
+    <color name="rail">#17191A</color>
+    <color name="text">#F3F2ED</color>
+    <color name="text_muted">#B3B9BB</color>
+    <color name="accent">#F2C14E</color>
+    <color name="on_accent">#1F2123</color>
+    <color name="online">#6FCF9C</color>
+    <color name="danger">#F39A8B</color>
+    <color name="storage_other">#7D8589</color>
+    <color name="pressed">#33FFFFFF</color>
+</resources>

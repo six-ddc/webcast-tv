@@ -14,8 +14,10 @@ class WebViewInputBridge(
     private var isDragging = false
     private var dragDownTime = 0L
 
+    /** [dx] and [dy] are in dp, so every remote moves the pointer at the same speed. */
     fun moveCursor(dx: Float, dy: Float) {
-        cursorView.moveBy(dx, dy)
+        val density = webView.resources.displayMetrics.density
+        cursorView.moveBy(dx * density, dy * density)
         val x = cursorView.cursorX
         val y = cursorView.cursorY
         val now = SystemClock.uptimeMillis()
@@ -88,6 +90,7 @@ class WebViewInputBridge(
         val y = cursorView.cursorY
         dragDownTime = SystemClock.uptimeMillis()
         isDragging = true
+        cursorView.setDragging(true)
         val down = MotionEvent.obtain(dragDownTime, dragDownTime, MotionEvent.ACTION_DOWN, x, y, 0)
         webView.dispatchTouchEvent(down)
         down.recycle()
@@ -102,9 +105,11 @@ class WebViewInputBridge(
         webView.dispatchTouchEvent(up)
         up.recycle()
         isDragging = false
+        cursorView.setDragging(false)
     }
 
     fun scroll(dx: Float, dy: Float) {
+        cursorView.showScrolling()
         val x = cursorView.cursorX / webView.resources.displayMetrics.density
         val y = cursorView.cursorY / webView.resources.displayMetrics.density
         val js = """
