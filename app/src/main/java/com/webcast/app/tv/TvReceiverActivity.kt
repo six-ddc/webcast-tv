@@ -27,8 +27,10 @@ import com.webcast.app.core.NetworkUtils
 import com.webcast.app.databinding.ActivityTvReceiverBinding
 import com.webcast.app.discovery.LanDiscoveryResponder
 import com.webcast.app.phone.PhoneRemoteActivity
+import org.java_websocket.WebSocket
 import org.json.JSONObject
 import java.io.File
+import java.io.InputStream
 
 class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
 
@@ -306,6 +308,31 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
         apkInstaller.install(file)
     }
 
+    override fun checkInstall() {
+        if (!inForeground) throw UserError("先在电视上打开 WebCast TV")
+        apkInstaller.checkPermission()
+    }
+
+    override fun installStream(name: String, size: Long, input: InputStream) {
+        checkInstall()
+        apkInstaller.install(name, size, input)
+    }
+
+    override fun onPlaybackFailed(name: String) {
+        val message = JSONObject().put("type", "notice").put("message", "电视放不了“$name”，格式可能不支持")
+        server.broadcast(message)
+    }
+
+    /** Plays a video that stays on the phone. The address comes from the connection itself. */
+    private fun playStream(client: Any, cmd: JSONObject) {
+        val host = (client as? WebSocket)?.remoteSocketAddress?.address?.hostAddress ?: return
+        val source = "http://$host:${cmd.optInt("port")}/stream/${Uri.encode(cmd.optString("token"))}"
+        openUrl("$viewerPrefix${Uri.encode(cmd.optString("name"))}&stream=${Uri.encode(source)}")
+    }
+
+    private fun isStream(url: String) =
+        url.startsWith(viewerPrefix) && !Uri.parse(url).getQueryParameter("stream").isNullOrEmpty()
+
     override fun onFileReceived(file: File) {
         val action = when (kindOf(file.name)) {
             Kind.APK -> "，在手机上点“安装”"
@@ -321,6 +348,7 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
 
     private fun localFileName(url: String): String? = when {
         url.startsWith(LOCAL_PAGE_PREFIX) -> Uri.parse(url).lastPathSegment
+        isStream(url) -> null
         url.startsWith(viewerPrefix) -> Uri.parse(url).getQueryParameter("name")
         else -> null
     }
@@ -349,6 +377,7 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
                 val rawUrl = cmd.optString("url").trim()
                 if (rawUrl.isNotEmpty()) openUrl(normalizeUrl(rawUrl))
             }
+            "play_stream" -> playStream(client, cmd)
             "cursor_move" -> inputBridge.moveCursor(
                 cmd.optDouble("dx", 0.0).toFloat(),
                 cmd.optDouble("dy", 0.0).toFloat()
@@ -412,6 +441,7 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
             put("url", currentUrl)
             put("title", currentTitle)
             put("file", localFileName(currentUrl) ?: "")
+            put("streaming", isStream(currentUrl))
             put("canGoBack", binding.webView.canGoBack())
             put("canGoForward", binding.webView.canGoForward())
             put("desktopMode", isDesktopMode)

@@ -40,9 +40,11 @@ class FileStore(private val context: Context) {
 
     fun delete(name: String): Boolean = find(name)?.delete() == true
 
+    fun checkSpace(name: String, size: Long) = checkBytes(requiredBytes(name, size))
+
     @Synchronized
-    fun checkSpace(name: String, size: Long) {
-        val missing = requiredBytes(name, size) + incomingBytes - freeBytes
+    fun checkBytes(bytes: Long) {
+        val missing = bytes + incomingBytes - freeBytes
         if (missing > 0) {
             throw UserError("空间不够，还差 ${Formatter.formatShortFileSize(context, missing)}", missing)
         }

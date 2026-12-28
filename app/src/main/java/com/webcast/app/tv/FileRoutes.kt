@@ -1,11 +1,13 @@
 package com.webcast.app.tv
 
+import android.net.Uri
 import android.text.TextUtils
 import android.util.Log
+import com.webcast.app.core.HttpExchange
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.io.RandomAccessFile
+import java.io.InputStream
 
 /** HTTP endpoints for sending, listing and using files on the TV. */
 class FileRoutes(
@@ -16,19 +18,31 @@ class FileRoutes(
         /** Throws [UserError] when the TV cannot do it right now. */
         fun openFile(file: File)
         fun installFile(file: File)
+        fun checkInstall()
+        fun installStream(name: String, size: Long, input: InputStream)
+        fun onPlaybackFailed(name: String)
         fun onFileReceived(file: File)
         fun onFilesChanged()
+    }
+
+    private companion object {
+        const val PLAYER_SCRIPT = "<script>document.querySelector('video').onerror=function(){" +
+            "fetch('/view/failed?name='+encodeURIComponent(document.title),{method:'POST'})}</script>"
     }
 
     /** Returns false if the request is not about files. */
     fun handle(http: HttpExchange): Boolean {
         val path = http.path
         when {
-            path == "/files" || path.startsWith("/files/") -> {
+            path == "/files" || path.startsWith("/files/") || path == "/install" || path == "/install/check" -> {
                 if (!http.isFromRemote) http.respondNotFound() else http.respondJson(run(http, path))
             }
             // Only this TV's own browser may read file contents.
             path == "/view" && http.isLocal -> respondViewer(http)
+            path == "/view/failed" && http.isLocal && http.method == "POST" -> {
+                actions.onPlaybackFailed(http.query("name"))
+                http.respondJson(ok())
+            }
             path == "/media" && http.isLocal -> respondMedia(http)
             else -> return false
         }
@@ -44,6 +58,15 @@ class FileRoutes(
                 actions.onFileReceived(file)
                 actions.onFilesChanged()
                 ok().put("file", describe(file))
+            }
+            path == "/install/check" -> {
+                store.checkBytes(http.query("size").toLongOrNull() ?: 0L)
+                actions.checkInstall()
+                ok()
+            }
+            path == "/install" -> {
+                actions.installStream(http.query("name"), http.contentLength, http.body)
+                ok()
             }
             path == "/files/check" -> {
                 store.checkSpace(http.query("name"), http.query("size").toLongOrNull() ?: 0L)
@@ -83,16 +106,18 @@ class FileRoutes(
         .put("kind", kindOf(file.name).name.lowercase())
         .put("ageMs", (System.currentTimeMillis() - file.lastModified()).coerceAtLeast(0L))
 
+    /** A page that shows one image or video, from this TV or live from a phone. */
     private fun respondViewer(http: HttpExchange) {
-        val file = store.find(http.query("name"))
-        if (file == null) {
+        val name = http.query("name")
+        val stream = http.query("stream")
+        if (stream.isEmpty() && store.find(name) == null) {
             http.respondNotFound()
             return
         }
-        val title = TextUtils.htmlEncode(file.name)
-        val source = "/media?name=${android.net.Uri.encode(file.name)}"
-        val element = if (kindOf(file.name) == Kind.VIDEO) {
-            "<video src=\"$source\" controls autoplay></video>"
+        val title = TextUtils.htmlEncode(name)
+        val source = TextUtils.htmlEncode(stream.ifEmpty { "/media?name=${Uri.encode(name)}" })
+        val element = if (stream.isNotEmpty() || kindOf(name) == Kind.VIDEO) {
+            "<video src=\"$source\" controls autoplay></video>$PLAYER_SCRIPT"
         } else {
             "<img src=\"$source\" alt=\"$title\">"
         }
@@ -111,32 +136,6 @@ class FileRoutes(
             http.respondNotFound()
             return
         }
-        val length = file.length()
-        val range = parseRange(http.header("range"), length)
-        val first = range?.first ?: 0L
-        val count = if (range == null) length else range.last - range.first + 1
-        val extra = "Accept-Ranges: bytes\r\n" +
-            if (range == null) "" else "Content-Range: bytes ${range.first}-${range.last}/$length\r\n"
-        http.writeHead(if (range == null) "200 OK" else "206 Partial Content", mimeOf(file.name), count, extra)
-        RandomAccessFile(file, "r").use { input ->
-            input.seek(first)
-            val buffer = ByteArray(64 * 1024)
-            var remaining = count
-            while (remaining > 0) {
-                val read = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
-                if (read < 0) break
-                http.out.write(buffer, 0, read)
-                remaining -= read
-            }
-        }
-        http.out.flush()
-    }
-
-    /** Supports the single "bytes=start-end" and "bytes=start-" forms that browsers use for media. */
-    private fun parseRange(header: String?, length: Long): LongRange? {
-        val spec = header?.removePrefix("bytes=") ?: return null
-        val start = spec.substringBefore("-").toLongOrNull() ?: return null
-        val end = (spec.substringAfter("-").toLongOrNull() ?: (length - 1)).coerceAtMost(length - 1)
-        return if (start in 0..end) start..end else null
+        file.inputStream().use { http.respondMedia(it.channel, file.length(), mimeOf(file.name)) }
     }
 }

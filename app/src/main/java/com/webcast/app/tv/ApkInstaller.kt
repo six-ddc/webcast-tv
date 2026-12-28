@@ -16,10 +16,12 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.core.content.pm.PackageInfoCompat
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
-/** Installs an APK from [store]. The system asks the person at the TV to confirm. */
+/** Installs an APK from [store] or straight from a phone. The system asks the person at the TV to confirm. */
 class ApkInstaller(
     private val activity: AppCompatActivity,
     private val store: FileStore,
@@ -30,6 +32,7 @@ class ApkInstaller(
         private const val TAG = "ApkInstaller"
         private const val ACTION_STATUS = "com.webcast.app.INSTALL_STATUS"
         private const val EXTRA_NAME = "apk_name"
+        private const val EXTRA_SAVED = "apk_saved"
     }
 
     private val packageInstaller = activity.packageManager.packageInstaller
@@ -53,39 +56,69 @@ class ApkInstaller(
         activity.unregisterReceiver(statusReceiver)
     }
 
-    /** Runs on an HTTP thread. Throws [UserError] if the install cannot start. */
-    fun install(file: File) {
+    /** Throws [UserError] if this app may not install others yet, and opens the setting for it. */
+    fun checkPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !activity.packageManager.canRequestPackageInstalls()
         ) {
             activity.runOnUiThread { openPermissionSettings() }
-            throw UserError("先在电视上允许 WebCast TV 安装应用，再点一次“安装”")
+            throw UserError("先在电视上允许 WebCast TV 安装应用，再重新安装")
         }
+    }
+
+    /** Runs on an HTTP thread. Throws [UserError] if the install cannot start. */
+    fun install(file: File) = file.inputStream().use { install(file.name, file.length(), it, isSaved = true) }
+
+    /** Installs straight from the network. The APK is never stored in [store]. */
+    fun install(name: String, size: Long, input: InputStream) {
+        if (size <= 0) throw UserError("这个文件是空的")
+        store.checkBytes(size)
+        install(name, size, input, isSaved = false)
+    }
+
+    private fun install(name: String, size: Long, input: InputStream, isSaved: Boolean) {
+        checkPermission()
         if (!copying.compareAndSet(false, true)) throw UserError("电视正在准备另一个安装")
 
         var sessionId = -1
         try {
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-            params.setSize(file.length())
+            params.setSize(size)
             sessionId = packageInstaller.createSession(params)
             packageInstaller.openSession(sessionId).use { session ->
-                session.openWrite("base.apk", 0, file.length()).use { out ->
-                    file.inputStream().use { it.copyTo(out, 64 * 1024) }
+                session.openWrite("base.apk", 0, size).use { out ->
+                    copyExactly(input, out, size)
                     session.fsync(out)
                 }
-                session.commit(statusIntent(sessionId, file.name).intentSender)
+                session.commit(statusIntent(sessionId, name, isSaved).intentSender)
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Cannot install ${file.name}", e)
+        } catch (e: UserError) {
             abandon(sessionId)
-            throw UserError("电视无法开始安装，请检查剩余空间")
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Cannot install $name", e)
+            abandon(sessionId)
+            throw UserError("电视无法开始安装，请重试")
         } finally {
             copying.set(false)
         }
     }
 
-    private fun statusIntent(sessionId: Int, name: String): PendingIntent {
-        val intent = Intent(ACTION_STATUS).setPackage(activity.packageName).putExtra(EXTRA_NAME, name)
+    private fun copyExactly(input: InputStream, out: OutputStream, size: Long) {
+        val buffer = ByteArray(64 * 1024)
+        var remaining = size
+        while (remaining > 0) {
+            val count = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+            if (count < 0) throw UserError("传输中断，请重试")
+            out.write(buffer, 0, count)
+            remaining -= count
+        }
+    }
+
+    private fun statusIntent(sessionId: Int, name: String, isSaved: Boolean): PendingIntent {
+        val intent = Intent(ACTION_STATUS).setPackage(activity.packageName)
+            .putExtra(EXTRA_NAME, name)
+            .putExtra(EXTRA_SAVED, isSaved)
         // The system adds the result to this intent, so it has to be mutable.
         val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
         return PendingIntent.getBroadcast(
@@ -110,7 +143,7 @@ class ApkInstaller(
             return
         }
         Log.i(TAG, "$name: $status $detail")
-        if (status == PackageInstaller.STATUS_SUCCESS) {
+        if (status == PackageInstaller.STATUS_SUCCESS && intent.getBooleanExtra(EXTRA_SAVED, false)) {
             store.delete(name)
             onFilesChanged()
         }

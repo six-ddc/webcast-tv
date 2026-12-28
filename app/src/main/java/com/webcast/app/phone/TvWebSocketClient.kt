@@ -92,6 +92,9 @@ class TvWebSocketClient(
     fun send(payload: JSONObject): Boolean = webSocket?.send(payload.toString()) == true
 
     fun openUrl(url: String) = send(JSONObject().put("type", "open_url").put("url", url))
+    fun playStream(name: String, port: Int, token: String) = send(
+        JSONObject().put("type", "play_stream").put("name", name).put("port", port).put("token", token)
+    )
     fun moveCursor(dx: Float, dy: Float) = send(JSONObject().put("type", "cursor_move").put("dx", dx).put("dy", dy))
     fun clickCursor() = send(JSONObject().put("type", "cursor_click"))
     fun rightClickCursor() = send(JSONObject().put("type", "cursor_right_click"))

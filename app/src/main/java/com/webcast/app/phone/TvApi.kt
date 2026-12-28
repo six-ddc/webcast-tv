@@ -75,6 +75,18 @@ object TvApi {
         execute(request(target).post(emptyBody()).build())
     }
 
+    /** Blocking. Throws [TvError] if the TV cannot install an APK of this size now. */
+    fun checkInstall(size: Long) {
+        val target = url("install", "check").newBuilder().addQueryParameter("size", size.toString()).build()
+        execute(request(target).post(emptyBody()).build())
+    }
+
+    /** Blocking. Streams an APK into the TV's installer without saving it. */
+    fun installNow(name: String, body: RequestBody, onCall: (Call) -> Unit) {
+        val target = url("install").newBuilder().addQueryParameter("name", name).build()
+        execute(request(target).post(body).build(), onCall)
+    }
+
     /** Blocking. Returns the file as the TV saved it. [onCall] receives the call so that it can be cancelled. */
     fun upload(name: String, body: RequestBody, onCall: (Call) -> Unit): SentFile {
         val target = url("files").newBuilder().addQueryParameter("name", name).build()

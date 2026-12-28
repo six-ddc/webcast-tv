@@ -19,12 +19,18 @@ It runs on Android TV and Android phones. Install the same APK on both and conne
   - Choose between sharp (清晰, up to 1080p) and smooth (流畅, 540p with lower latency). Zoom (放大) enlarges only the picture on your phone.
   - The TV streams only while this screen is open on the phone and the TV app is in the foreground.
 - **Trackpad** (触控板): slide one finger to move the pointer, tap to click, hold and slide to drag, and use the strip on the right to scroll. The same screen has arrow keys, Space, Backspace, Esc and text input.
-- **TV files** (电视文件): send files to the TV, check free space, open single-file HTML pages, view images, play videos and install APKs.
+- **TV files** (电视文件): save files on the TV, check free space, open single-file HTML pages, view images, play videos and install APKs.
   - Files are stored in the app's own folder and are removed when you uninstall the app. APKs are deleted after they install successfully.
   - The app always leaves 500 MB free on the TV. APK installs must be confirmed on the TV, and split packages (`.xapk`, `.apks`) are not supported.
   - Any device on the same network can send, list and delete files without pairing.
 - **History** (打开记录): search, favorite and reopen the pages and files you have shown. History stays on the phone.
-- **Share menu**: share a link or a file to WebCast TV from another app. A single HTML page, image or video opens on the TV as soon as it is sent.
+- **Phone videos** (播放手机视频): play a video straight from the phone without copying it to the TV. Seeking works. Keep the phone on Wi-Fi while it plays.
+- **Share menu**: share something to WebCast TV from another app, and it goes to the right place:
+  - Links open on the TV.
+  - A single HTML page or image is saved on the TV and opens right away.
+  - A single video plays from the phone.
+  - A single APK goes straight to the TV's installer without being saved.
+  - Several files at once are saved on the TV.
 
 ## Build
 

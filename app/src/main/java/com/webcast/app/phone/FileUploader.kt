@@ -6,8 +6,6 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.provider.OpenableColumns
-import android.webkit.MimeTypeMap
 import okhttp3.Call
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
@@ -19,7 +17,16 @@ import kotlin.concurrent.thread
 /** Sends files to the TV one after another. Lives outside the activity, so rotation does not stop it. */
 object FileUploader {
 
-    data class Item(val uri: Uri, val name: String, val size: Long, val openWhenSent: Boolean)
+    enum class Action {
+        /** Keep the file on the TV. */
+        SAVE,
+        /** Keep it and show it right away. */
+        OPEN,
+        /** Install an APK without keeping it. */
+        INSTALL
+    }
+
+    data class Item(val uri: Uri, val name: String, val size: Long, val action: Action)
 
     data class Progress(val name: String, val percent: Int, val bytesPerSecond: Long, val waiting: Int)
 
@@ -27,7 +34,7 @@ object FileUploader {
         /** [progress] is null when nothing is being sent. */
         fun onUploadProgress(progress: Progress?)
         fun onUploadFailed(item: Item, error: TvError)
-        /** The TV opened a file that was sent with [Item.openWhenSent], or could not open it. */
+        /** The TV opened a file that was sent with [Action.OPEN], or could not open it. */
         fun onSentFileOpened(name: String, error: TvError?)
     }
 
@@ -49,7 +56,7 @@ object FileUploader {
         }
 
     /** Must be called while the picker's permission is still valid, so the size can be read. */
-    fun add(context: Context, uris: List<Uri>, openWhenSent: Boolean = false) {
+    fun add(context: Context, uris: List<Uri>, action: Action = Action.SAVE) {
         val appContext = context.applicationContext
         for (uri in uris) {
             try {
@@ -57,7 +64,7 @@ object FileUploader {
             } catch (_: SecurityException) {
                 // Some file managers only grant access while the picking screen is open.
             }
-            queue.addLast(describe(appContext, uri, openWhenSent))
+            queue.addLast(describe(appContext, uri, action))
         }
         startNext(appContext)
     }
@@ -86,10 +93,19 @@ object FileUploader {
             val error = try {
                 if (item.size < 0) throw TvError("读不到这个文件的大小，请先把它保存到手机")
                 checkReadable(context, item)
-                TvApi.checkSpace(item.name, item.size)
+                if (item.action == Action.INSTALL) {
+                    TvApi.checkInstall(item.size)
+                } else {
+                    TvApi.checkSpace(item.name, item.size)
+                }
                 if (cancelled) throw IOException("Cancelled")
-                val sent = TvApi.upload(item.name, FileBody(context, item)) { call = it }
-                if (item.openWhenSent && sent.canOpen) openSent(context, sent.name)
+                val body = FileBody(context, item)
+                if (item.action == Action.INSTALL) {
+                    TvApi.installNow(item.name, body) { call = it }
+                } else {
+                    val sent = TvApi.upload(item.name, body) { call = it }
+                    if (item.action == Action.OPEN && sent.canOpen) openSent(context, sent.name)
+                }
                 null
             } catch (e: Exception) {
                 if (cancelled) null else TvApi.readable(e)
@@ -140,30 +156,9 @@ object FileUploader {
         }
     }
 
-    private fun describe(context: Context, uri: Uri, openWhenSent: Boolean): Item {
-        var name = "文件"
-        var size = -1L
-        try {
-            context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    val sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE)
-                    if (nameColumn >= 0) cursor.getString(nameColumn)?.let { name = it }
-                    if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) size = cursor.getLong(sizeColumn)
-                }
-            }
-            if (size < 0) {
-                size = context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
-            }
-        } catch (_: Exception) {
-            // The upload reports the unreadable file.
-        }
-        if (!name.contains('.')) {
-            // Without an extension the TV could not tell what the file is.
-            MimeTypeMap.getSingleton().getExtensionFromMimeType(context.contentResolver.getType(uri))
-                ?.let { name = "$name.$it" }
-        }
-        return Item(uri, name, size, openWhenSent)
+    private fun describe(context: Context, uri: Uri, action: Action): Item {
+        val info = FileInfo.read(context, uri)
+        return Item(uri, info.name, info.size, action)
     }
 
     private class FileBody(private val context: Context, private val item: Item) : RequestBody() {

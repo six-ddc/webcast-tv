@@ -1,4 +1,4 @@
-package com.webcast.app.tv
+package com.webcast.app.core
 
 import android.net.Uri
 import org.json.JSONObject
@@ -8,6 +8,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.Socket
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 
 /** One HTTP request on a connection that closes after the response. */
 class HttpExchange(socket: Socket) {
@@ -41,8 +43,6 @@ class HttpExchange(socket: Socket) {
 
     val contentLength: Long get() = headers["content-length"]?.toLongOrNull() ?: 0L
 
-    fun header(name: String): String? = headers[name]
-
     fun query(name: String): String = uri.getQueryParameter(name).orEmpty()
 
     fun respondHtml(html: String) = respond("200 OK", "text/html; charset=utf-8", html)
@@ -51,7 +51,36 @@ class HttpExchange(socket: Socket) {
 
     fun respondNotFound() = respond("404 Not Found", "text/plain; charset=utf-8", "Not Found")
 
-    fun writeHead(status: String, type: String, length: Long, extra: String = "") {
+    /** Sends [channel], or the part the player asked for, so that seeking works. */
+    fun respondMedia(channel: FileChannel, length: Long, type: String) {
+        val range = parseRange(headers["range"], length)
+        val first = range?.first ?: 0L
+        var remaining = if (range == null) length else range.last - range.first + 1
+        val extra = "Accept-Ranges: bytes\r\n" +
+            if (range == null) "" else "Content-Range: bytes ${range.first}-${range.last}/$length\r\n"
+        writeHead(if (range == null) "200 OK" else "206 Partial Content", type, remaining, extra)
+        if (method == "HEAD") return
+        channel.position(first)
+        val buffer = ByteArray(64 * 1024)
+        while (remaining > 0) {
+            val target = ByteBuffer.wrap(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+            val read = channel.read(target)
+            if (read < 0) break
+            out.write(buffer, 0, read)
+            remaining -= read
+        }
+        out.flush()
+    }
+
+    /** Supports the single "bytes=start-end" and "bytes=start-" forms that browsers use for media. */
+    private fun parseRange(header: String?, length: Long): LongRange? {
+        val spec = header?.removePrefix("bytes=") ?: return null
+        val start = spec.substringBefore("-").toLongOrNull() ?: return null
+        val end = (spec.substringAfter("-").toLongOrNull() ?: (length - 1)).coerceAtMost(length - 1)
+        return if (start in 0..end) start..end else null
+    }
+
+    private fun writeHead(status: String, type: String, length: Long, extra: String = "") {
         val head = "HTTP/1.1 $status\r\nContent-Type: $type\r\nContent-Length: $length\r\n" +
             "Cache-Control: no-cache\r\nConnection: close\r\n$extra\r\n"
         out.write(head.toByteArray(Charsets.US_ASCII))
