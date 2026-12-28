@@ -2,6 +2,8 @@
 
 Put your vibe-coded web pages on the TV.
 
+![A 3D page on the TV, controlled from a phone that shows the same picture](docs/images/hero.png)
+
 AI makes it quick to build a page: a 3D model, a dashboard, a slide deck, a small game for the kids. Showing it on the big screen is the slow part, because you usually have to deploy it, mirror your phone, and then struggle with the TV remote. WebCast TV skips all that. Send an HTML file or a URL from your phone, the TV opens it full screen, and you control it from your phone while seeing the TV picture.
 
 - **No deployment**: send a single HTML file and open it, or cast any URL.
@@ -9,6 +11,14 @@ AI makes it quick to build a page: a 3D model, a dashboard, a slide deck, a smal
 - **Feels like touching the page**: taps, swipes, pinches and other multi-finger gestures go straight to the page.
 
 It runs on Android TV and Android phones. Install the same APK on both and connect them to the same Wi-Fi. There is no account and no cloud service. The app's interface is currently in Chinese.
+
+## Screens
+
+| Home | Album | TV files | History | Trackpad |
+| --- | --- | --- | --- | --- |
+| ![Home screen with the page now on the TV](docs/images/home.png) | ![Photo grid with one photo on the TV](docs/images/album.png) | ![Files on the TV with free space and actions](docs/images/files.png) | ![Pages and files opened before](docs/images/history.png) | ![One-finger trackpad with a scroll strip and keys](docs/images/trackpad.png) |
+
+These are design mockups with sample content. The app may look slightly different.
 
 ## Features
 
