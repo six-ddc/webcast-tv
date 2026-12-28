@@ -229,12 +229,12 @@
                         android:layout_weight="1" />
 
                     <ImageButton
-                        android:id="@+id/btnToggleUa"
+                        android:id="@+id/btnFavorite"
                         style="@style/IconButton"
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:src="@drawable/ic_desk"
-                        android:contentDescription="切换桌面版或手机版网页" />
+                        android:src="@drawable/ic_star"
+                        android:contentDescription="加入常用" />
 
                     <Space
                         android:layout_width="0dp"
@@ -242,12 +242,12 @@
                         android:layout_weight="1" />
 
                     <ImageButton
-                        android:id="@+id/btnFavorite"
+                        android:id="@+id/btnMore"
                         style="@style/IconButton"
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:src="@drawable/ic_star"
-                        android:contentDescription="加入常用" />
+                        android:src="@drawable/ic_more"
+                        android:contentDescription="更多操作" />
                 </LinearLayout>
 
                 <TextView

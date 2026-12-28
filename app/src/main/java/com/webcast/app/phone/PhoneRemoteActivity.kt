@@ -8,6 +8,7 @@ import android.text.format.Formatter
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.PopupMenu
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
 import androidx.core.os.BundleCompat
@@ -87,7 +88,7 @@ class PhoneRemoteActivity : RemoteActivity() {
         binding.btnBack.setOnClickListener { wsClient.sendNav("back") }
         binding.btnForward.setOnClickListener { wsClient.sendNav("forward") }
         binding.btnReload.setOnClickListener { wsClient.sendNav("reload") }
-        binding.btnToggleUa.setOnClickListener { wsClient.sendNav("toggle_ua") }
+        binding.btnMore.setOnClickListener { showMoreMenu(it) }
         binding.btnFavorite.setOnClickListener { toggleFavorite() }
 
         binding.screenBox.setOnClickListener { openMirror() }
@@ -160,7 +161,7 @@ class PhoneRemoteActivity : RemoteActivity() {
 
         val hasPage = url.isNotEmpty()
         for (button in listOf(
-            binding.btnBack, binding.btnForward, binding.btnReload, binding.btnToggleUa, binding.btnFavorite
+            binding.btnBack, binding.btnForward, binding.btnReload, binding.btnFavorite, binding.btnMore
         )) {
             button.isEnabled = hasPage
         }
@@ -182,7 +183,7 @@ class PhoneRemoteActivity : RemoteActivity() {
             binding.tvPageHost.text = "在下面输入网址，或者从电视文件里打开"
         }
         for (button in listOf(
-            binding.btnBack, binding.btnForward, binding.btnReload, binding.btnToggleUa, binding.btnFavorite
+            binding.btnBack, binding.btnForward, binding.btnReload, binding.btnFavorite, binding.btnMore
         )) {
             button.alpha = if (button.isEnabled) 1f else 0.35f
         }
@@ -211,6 +212,17 @@ class PhoneRemoteActivity : RemoteActivity() {
             if (isDestroyed) return@list
             binding.tvFilesHint.text = result.getOrNull()
                 ?.let { "可用 ${Formatter.formatShortFileSize(this, it.free)}" }.orEmpty()
+        }
+    }
+
+    private fun showMoreMenu(anchor: View) {
+        val desktop = tvState?.optBoolean("desktopMode", true) != false
+        PopupMenu(this, anchor).apply {
+            menu.add(if (desktop) "换成手机版网页" else "换成桌面版网页").setOnMenuItemClickListener {
+                wsClient.sendNav("toggle_ua")
+                true
+            }
+            show()
         }
     }
 
