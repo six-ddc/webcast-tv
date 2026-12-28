@@ -90,7 +90,7 @@
         <item name="android:paddingEnd">0dp</item>
     </style>
     <style name="IconButton">
-        <item name="android:background">?/selectableItemBackgroundBorderless</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
         <item name="android:scaleType">center</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
