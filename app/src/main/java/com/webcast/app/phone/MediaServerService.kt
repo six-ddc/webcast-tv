@@ -8,7 +8,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
@@ -17,6 +16,7 @@ import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
 import android.util.Log
+import android.util.LruCache
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -29,67 +29,68 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Lets the TV play one video that stays on this phone. Only that video is reachable, under a random
- * address. Runs in the foreground so that playback continues while the phone is locked.
+ * Serves the photos and videos of [AlbumSession] to the TV, under a random address. Runs in the
+ * foreground so that they keep playing while the phone is locked.
  */
-class StreamService : Service() {
+class MediaServerService : Service() {
 
-    companion object {
-        private const val TAG = "StreamService"
-        private const val CHANNEL_ID = "phone_video"
-        private const val NOTIFICATION_ID = 2
-        private const val ACTION_STOP = "com.webcast.app.STOP_STREAM"
-        private const val READ_TIMEOUT_MS = 30_000
-        /** How long a paused video stays available. */
-        private const val IDLE_LIMIT_MS = 30 * 60_000L
-
-        fun play(context: Context, uri: Uri) {
-            val intent = Intent(context, StreamService::class.java)
-                .setData(uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            ContextCompat.startForegroundService(context, intent)
-        }
+    data class Address(val port: Int, val token: String) {
+        fun pathOf(generation: Int, index: Int) = "/album/$token/$generation/$index"
     }
 
-    private class Video(val uri: Uri, val name: String, val size: Long, val type: String, val token: String)
+    companion object {
+        private const val TAG = "MediaServerService"
+        private const val CHANNEL_ID = "album"
+        private const val NOTIFICATION_ID = 2
+        private const val ACTION_STOP = "com.webcast.app.STOP_ALBUM"
+        private const val READ_TIMEOUT_MS = 30_000
+        /** How long a paused video or an unchanged photo stays available. */
+        private const val IDLE_LIMIT_MS = 30 * 60_000L
+
+        fun start(context: Context) {
+            ContextCompat.startForegroundService(context, Intent(context, MediaServerService::class.java))
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, MediaServerService::class.java))
+        }
+    }
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newCachedThreadPool()
     private val activeRequests = AtomicInteger(0)
-    private val stopWhenIdle = Runnable { stopSelf() }
+    private val stopWhenIdle = Runnable { AlbumSession.stop() }
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
 
     @Volatile
     private var server: ServerSocket? = null
-    @Volatile
-    private var video: Video? = null
+    private val token = newToken()
+    /** Photos already converted for the TV, by path. */
+    private val photos = LruCache<String, ByteArray>(4)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val uri = intent?.data
-        val info = uri?.let { FileInfo.read(this, it) }
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         } else {
             0
         }
         // Android requires this call after every foreground start, even when stopping right away.
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(info?.name.orEmpty()), type)
-        if (intent?.action == ACTION_STOP || uri == null || info == null) {
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), type)
+        if (intent?.action == ACTION_STOP || !AlbumSession.isActive) {
+            AlbumSession.stop()
             stopSelf()
             return START_NOT_STICKY
         }
         try {
             val socket = server ?: startServer()
-            val next = Video(uri, info.name, info.size, FileInfo.typeOf(this, uri, info.name), newToken())
-            video = next
             keepAwake()
             restartIdleTimer()
-            RemoteSessionManager.wsClient.playStream(next.name, socket.localPort, next.token)
+            AlbumSession.onServerReady(Address(socket.localPort, token))
         } catch (e: Exception) {
-            Log.e(TAG, "Cannot start streaming", e)
+            Log.e(TAG, "Cannot start serving", e)
             stopSelf()
         }
         return START_NOT_STICKY
@@ -97,13 +98,13 @@ class StreamService : Service() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacks(stopWhenIdle)
-        video = null
         try { server?.close() } catch (_: Exception) {}
         server = null
         executor.shutdownNow()
         wakeLock?.let { if (it.isHeld) it.release() }
         wifiLock?.let { if (it.isHeld) it.release() }
         super.onDestroy()
+        AlbumSession.onServerStopped(token)
     }
 
     private fun startServer(): ServerSocket {
@@ -128,27 +129,36 @@ class StreamService : Service() {
         try {
             socket.use {
                 it.soTimeout = READ_TIMEOUT_MS
-                val http = HttpExchange(it)
-                val current = video
-                if (current == null || http.path != "/stream/${current.token}") {
-                    http.respondNotFound()
-                    return
-                }
-                val descriptor = contentResolver.openFileDescriptor(current.uri, "r")
-                if (descriptor == null) {
-                    http.respondNotFound()
-                    return
-                }
-                ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
-                    val size = if (current.size > 0) current.size else input.channel.size()
-                    http.respondMedia(input.channel, size, current.type)
-                }
+                respond(HttpExchange(it))
             }
         } catch (e: Exception) {
             // Players drop connections whenever they seek or have buffered enough.
             Log.d(TAG, "Connection ended: ${e.message}")
         } finally {
             if (activeRequests.decrementAndGet() == 0) mainHandler.post { restartIdleTimer() }
+        }
+    }
+
+    private fun respond(http: HttpExchange) {
+        val parts = http.path.removePrefix("/album/").split("/")
+        val item = parts.getOrNull(2)?.toIntOrNull()?.let { AlbumSession.items.getOrNull(it) }
+        if (parts[0] != token || item == null) {
+            http.respondNotFound()
+            return
+        }
+        if (!item.isVideo && item.type != "image/gif") {
+            val photo = photos.get(http.path)
+                ?: MediaImages.forTv(this, item.uri).also { photos.put(http.path, it) }
+            http.respondBytes("image/jpeg", photo)
+            return
+        }
+        val descriptor = contentResolver.openFileDescriptor(item.uri, "r")
+        if (descriptor == null) {
+            http.respondNotFound()
+            return
+        }
+        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
+            http.respondMedia(input.channel, input.channel.size(), item.type)
         }
     }
 
@@ -161,12 +171,12 @@ class StreamService : Service() {
     private fun keepAwake() {
         if (wakeLock == null) {
             wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WebCastTV:stream")
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WebCastTV:album")
                 .apply { acquire(12 * 60 * 60_000L) }
         }
         if (wifiLock == null) {
             wifiLock = (applicationContext.getSystemService(WIFI_SERVICE) as WifiManager)
-                .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "WebCastTV:stream")
+                .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "WebCastTV:album")
                 .apply { acquire() }
         }
     }
@@ -176,22 +186,22 @@ class StreamService : Service() {
         return bytes.joinToString("") { "%02x".format(it) }
     }
 
-    private fun notification(name: String): Notification {
+    private fun notification(): Notification {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "播放手机里的视频", NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(CHANNEL_ID, "相册投屏", NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
         val immutable = PendingIntent.FLAG_IMMUTABLE
-        val open = PendingIntent.getActivity(this, 0, Intent(this, PhoneRemoteActivity::class.java), immutable)
+        val open = PendingIntent.getActivity(this, 0, Intent(this, AlbumActivity::class.java), immutable)
         val stop = PendingIntent.getService(
-            this, 0, Intent(this, StreamService::class.java).setAction(ACTION_STOP), immutable
+            this, 0, Intent(this, MediaServerService::class.java).setAction(ACTION_STOP), immutable
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_video)
-            .setContentTitle("正在电视上播放")
-            .setContentText(name)
+            .setSmallIcon(R.drawable.ic_img)
+            .setContentTitle("正在投屏相册")
+            .setContentText("手机请保持连接 Wi-Fi")
             .setContentIntent(open)
-            .addAction(0, "停止", stop)
+            .addAction(0, "结束投屏", stop)
             .setOngoing(true)
             .build()
     }

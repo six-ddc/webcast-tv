@@ -14,6 +14,7 @@ class TvWebSocketClient(
     private val onStatusChanged: (connected: Boolean, label: String) -> Unit,
     private val onStateReceived: (JSONObject) -> Unit,
     private val onNotice: (JSONObject) -> Unit,
+    private val onAlbumStatus: (JSONObject) -> Unit,
     private val onMirrorMessage: (JSONObject) -> Unit,
     private val onMirrorFrame: (ByteArray) -> Unit
 ) {
@@ -60,6 +61,7 @@ class TvWebSocketClient(
                     when {
                         type == "state" -> onStateReceived(json)
                         type == "notice" || type == "files_changed" -> onNotice(json)
+                        type == "album_status" -> onAlbumStatus(json)
                         type.startsWith("mirror_") -> onMirrorMessage(json)
                     }
                 } catch (_: Exception) {}
@@ -92,9 +94,6 @@ class TvWebSocketClient(
     fun send(payload: JSONObject): Boolean = webSocket?.send(payload.toString()) == true
 
     fun openUrl(url: String) = send(JSONObject().put("type", "open_url").put("url", url))
-    fun playStream(name: String, port: Int, token: String) = send(
-        JSONObject().put("type", "play_stream").put("name", name).put("port", port).put("token", token)
-    )
     fun moveCursor(dx: Float, dy: Float) = send(JSONObject().put("type", "cursor_move").put("dx", dx).put("dy", dy))
     fun clickCursor() = send(JSONObject().put("type", "cursor_click"))
     fun rightClickCursor() = send(JSONObject().put("type", "cursor_right_click"))

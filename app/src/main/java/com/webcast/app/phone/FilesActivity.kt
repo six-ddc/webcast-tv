@@ -32,7 +32,7 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityFilesBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        showContent(binding.root)
         onBackPressedDispatcher.addCallback(this, backFromSpaceHelp)
 
         binding.btnUp.setOnClickListener { onBackPressedDispatcher.onBackPressed() }

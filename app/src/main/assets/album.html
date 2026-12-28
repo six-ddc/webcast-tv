@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>手机相册</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+    img, video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .35s; }
+    .on { opacity: 1; }
+  </style>
+</head>
+<body>
+  <img id="a" alt=""><img id="b" alt=""><video id="v" playsinline></video>
+  <script>
+    const v = document.getElementById('v');
+    const photos = [document.getElementById('a'), document.getElementById('b')];
+    const preload = new Image();
+    let front = 0, item = '', isVideo = false, ready = false, failed = false;
+
+    function only(shown) { [...photos, v].forEach(el => el.classList.toggle('on', el === shown)); }
+
+    // The previous picture stays until the new one is ready, so the screen never flashes black.
+    window.albumShow = next => {
+      item = next.item; isVideo = next.video; ready = false; failed = false;
+      const own = item;
+      v.pause();
+      if (isVideo) {
+        v.src = next.url;
+        v.play().catch(() => {});
+        return;
+      }
+      v.removeAttribute('src');
+      v.load();
+      const back = photos[1 - front];
+      back.onload = () => {
+        if (own !== item) return;
+        front = 1 - front; ready = true; only(back);
+        if (next.nextUrl) preload.src = next.nextUrl;
+      };
+      back.onerror = () => { if (own === item) failed = true; };
+      back.src = next.url;
+    };
+    v.onloadeddata = () => { if (isVideo) { ready = true; only(v); } };
+    v.onerror = () => { if (isVideo) failed = true; };
+
+    window.albumControl = (action, value) => {
+      if (!isVideo) return;
+      if (action === 'play') v.play().catch(() => {});
+      if (action === 'pause') v.pause();
+      if (action === 'seek') v.currentTime = value / 1000;
+    };
+    window.albumStatus = () => JSON.stringify({
+      item, ready, error: failed,
+      position: isVideo ? Math.round(v.currentTime * 1000) : 0,
+      duration: isVideo && isFinite(v.duration) ? Math.round(v.duration * 1000) : 0,
+      paused: isVideo && v.paused && !v.ended,
+      ended: isVideo && v.ended
+    });
+  </script>
+</body>
+</html>

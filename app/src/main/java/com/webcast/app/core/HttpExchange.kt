@@ -86,8 +86,12 @@ class HttpExchange(socket: Socket) {
         out.write(head.toByteArray(Charsets.US_ASCII))
     }
 
-    private fun respond(status: String, type: String, text: String) {
-        val bytes = text.toByteArray(Charsets.UTF_8)
+    fun respondBytes(type: String, bytes: ByteArray) = respond("200 OK", type, bytes)
+
+    private fun respond(status: String, type: String, text: String) =
+        respond(status, type, text.toByteArray(Charsets.UTF_8))
+
+    private fun respond(status: String, type: String, bytes: ByteArray) {
         writeHead(status, type, bytes.size.toLong())
         out.write(bytes)
         out.flush()

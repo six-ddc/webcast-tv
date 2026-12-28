@@ -125,10 +125,9 @@ class RemoteControlServer(
                 s.soTimeout = HTTP_TIMEOUT_MS
                 val http = HttpExchange(s)
                 when {
-                    http.method == "GET" && http.path == "/" -> http.respondHtml(
-                        context.assets.open("remote.html").bufferedReader().use { it.readText() }
-                            .replace("__WS_PORT__", wsPort.toString())
-                    )
+                    http.method == "GET" && http.path == "/" ->
+                        http.respondHtml(readAsset("remote.html").replace("__WS_PORT__", wsPort.toString()))
+                    http.path == AlbumPlayer.PATH && http.isLocal -> http.respondHtml(readAsset("album.html"))
                     !fileRoutes.handle(http) -> http.respondNotFound()
                 }
             } catch (e: Exception) {
@@ -136,6 +135,8 @@ class RemoteControlServer(
             }
         }
     }
+
+    private fun readAsset(name: String) = context.assets.open(name).bufferedReader().use { it.readText() }
 
     private inner class InternalWsServer(address: InetSocketAddress) : WebSocketServer(address) {
         override fun onOpen(conn: WebSocket, handshake: ClientHandshake) {

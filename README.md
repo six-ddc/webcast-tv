@@ -24,11 +24,11 @@ It runs on Android TV and Android phones. Install the same APK on both and conne
   - The app always leaves 500 MB free on the TV. APK installs must be confirmed on the TV, and split packages (`.xapk`, `.apks`) are not supported.
   - Any device on the same network can send, list and delete files without pairing.
 - **History** (打开记录): search, favorite and reopen the pages and files you have shown. History stays on the phone.
-- **Phone videos** (播放手机视频): play a video straight from the phone without copying it to the TV. Seeking works. Keep the phone on Wi-Fi while it plays.
+- **Album** (相册投屏): browse the photos and videos on your phone and tap one to show it on the TV. Nothing is copied to the TV. Skip between items, turn pages automatically, and pause or seek videos. Keep the phone on Wi-Fi while casting.
 - **Share menu**: share something to WebCast TV from another app, and it goes to the right place:
   - Links open on the TV.
-  - A single HTML page or image is saved on the TV and opens right away.
-  - A single video plays from the phone.
+  - Photos and videos play from the phone, like in the album.
+  - A single HTML page is saved on the TV and opens right away.
   - A single APK goes straight to the TV's installer without being saved.
   - Several files at once are saved on the TV.
 

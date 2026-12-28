@@ -69,6 +69,7 @@ object RemoteSessionManager {
                 }
             }
         },
+        onAlbumStatus = { status -> mainHandler.post { AlbumSession.onTvStatus(status) } },
         onMirrorMessage = { mirrorListener?.onMirrorMessage(it) },
         onMirrorFrame = { mirrorListener?.onMirrorFrame(it) }
     )

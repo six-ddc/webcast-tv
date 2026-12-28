@@ -24,6 +24,7 @@ import androidx.webkit.WebViewAssetLoader
 import com.webcast.app.R
 import com.webcast.app.core.AppConfig
 import com.webcast.app.core.NetworkUtils
+import com.webcast.app.core.padForSystemBars
 import com.webcast.app.databinding.ActivityTvReceiverBinding
 import com.webcast.app.discovery.LanDiscoveryResponder
 import com.webcast.app.phone.PhoneRemoteActivity
@@ -37,6 +38,7 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
     companion object {
         private const val KEY_SAVED_URL = "saved_tv_url"
         private const val NOTICE_MS = 6000L
+        private const val BLANK_PAGE = "about:blank"
         /** Uploaded pages get their own origin, so they cannot call this app's file API. */
         private const val LOCAL_PAGE_PREFIX = "https://appassets.androidplatform.net/files/"
         private const val DESKTOP_UA =
@@ -48,6 +50,7 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
     private lateinit var touchInjector: TouchInjector
     private lateinit var mirrorController: MirrorController
     private lateinit var fileStore: FileStore
+    private lateinit var albumPlayer: AlbumPlayer
     private lateinit var apkInstaller: ApkInstaller
     @Volatile
     private var inForeground = false
@@ -71,8 +74,14 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
 
         binding = ActivityTvReceiverBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.pairingOverlay.padForSystemBars()
 
         fileStore = FileStore(this)
+        albumPlayer = AlbumPlayer(
+            webView = binding.webView,
+            openPage = { openUrl(it) },
+            sendStatus = { server.broadcast(it) }
+        )
         enterImmersiveMode()
         setupWebView()
         setupPairingOverlay()
@@ -146,6 +155,7 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
         discoveryResponder.stop()
         server.stop()
         mirrorController.release()
+        albumPlayer.release()
         apkInstaller.release()
         binding.webView.destroy()
         super.onDestroy()
@@ -239,15 +249,20 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
                 binding.progressBar.visibility = View.VISIBLE
-                currentUrl = url.orEmpty()
+                currentUrl = pageUrl(url)
+                albumPlayer.onPageStarted(currentUrl)
                 pushStateToClients()
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
                 binding.progressBar.visibility = View.GONE
-                currentUrl = url.orEmpty()
+                currentUrl = pageUrl(url)
                 currentTitle = view.title.orEmpty()
+                albumPlayer.onPageFinished(currentUrl)
+                if (url == BLANK_PAGE) view.clearHistory()
+                // Going back can reach an album page whose phone has stopped casting.
+                if (albumPlayer.isAlbum(currentUrl) && !albumPlayer.isActive && view.canGoBack()) view.goBack()
                 pushStateToClients()
             }
         }
@@ -323,15 +338,27 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
         server.broadcast(message)
     }
 
-    /** Plays a video that stays on the phone. The address comes from the connection itself. */
-    private fun playStream(client: Any, cmd: JSONObject) {
+    private fun showAlbum(client: Any, cmd: JSONObject) {
+        // The address comes from the connection itself, so a phone can only offer its own files.
         val host = (client as? WebSocket)?.remoteSocketAddress?.address?.hostAddress ?: return
-        val source = "http://$host:${cmd.optInt("port")}/stream/${Uri.encode(cmd.optString("token"))}"
-        openUrl("$viewerPrefix${Uri.encode(cmd.optString("name"))}&stream=${Uri.encode(source)}")
+        setOverlayVisible(false)
+        albumPlayer.show(host, cmd)
     }
 
-    private fun isStream(url: String) =
-        url.startsWith(viewerPrefix) && !Uri.parse(url).getQueryParameter("stream").isNullOrEmpty()
+    private fun controlAlbum(cmd: JSONObject) {
+        val action = cmd.optString("action")
+        if (action != "close") {
+            albumPlayer.control(action, cmd.optLong("value"))
+        } else if (albumPlayer.isAlbum(currentUrl)) {
+            if (binding.webView.canGoBack()) {
+                binding.webView.goBack()
+            } else {
+                currentUrl = ""
+                binding.webView.loadUrl(BLANK_PAGE)
+                setOverlayVisible(true)
+            }
+        }
+    }
 
     override fun onFileReceived(file: File) {
         val action = when (kindOf(file.name)) {
@@ -346,9 +373,10 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
         server.broadcast(JSONObject().put("type", "files_changed"))
     }
 
+    private fun pageUrl(url: String?) = if (url == BLANK_PAGE) "" else url.orEmpty()
+
     private fun localFileName(url: String): String? = when {
         url.startsWith(LOCAL_PAGE_PREFIX) -> Uri.parse(url).lastPathSegment
-        isStream(url) -> null
         url.startsWith(viewerPrefix) -> Uri.parse(url).getQueryParameter("name")
         else -> null
     }
@@ -377,7 +405,8 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
                 val rawUrl = cmd.optString("url").trim()
                 if (rawUrl.isNotEmpty()) openUrl(normalizeUrl(rawUrl))
             }
-            "play_stream" -> playStream(client, cmd)
+            "album_show" -> showAlbum(client, cmd)
+            "album_control" -> controlAlbum(cmd)
             "cursor_move" -> inputBridge.moveCursor(
                 cmd.optDouble("dx", 0.0).toFloat(),
                 cmd.optDouble("dy", 0.0).toFloat()
@@ -441,7 +470,7 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
             put("url", currentUrl)
             put("title", currentTitle)
             put("file", localFileName(currentUrl) ?: "")
-            put("streaming", isStream(currentUrl))
+            put("album", albumPlayer.isAlbum(currentUrl))
             put("canGoBack", binding.webView.canGoBack())
             put("canGoForward", binding.webView.canGoForward())
             put("desktopMode", isDesktopMode)

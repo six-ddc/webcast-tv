@@ -41,7 +41,6 @@
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:background="@color/ground"
-        android:fitsSystemWindows="true"
         android:paddingStart="24dp"
         android:paddingEnd="24dp"
         android:paddingTop="20dp"

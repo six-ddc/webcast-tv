@@ -1,11 +1,8 @@
 package com.webcast.app.phone
 
-import android.Manifest
 import android.content.ClipboardManager
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.text.format.Formatter
 import android.view.View
@@ -29,33 +26,25 @@ class PhoneRemoteActivity : RemoteActivity() {
         private const val STATE_URL_DRAFT = "state_url_draft"
         private const val STATE_PENDING_URL = "state_pending_url"
         private const val STATE_PENDING_FILES = "state_pending_files"
-        private const val STATE_PENDING_VIDEO = "state_pending_video"
     }
 
     private lateinit var binding: ActivityPhoneRemoteBinding
     private lateinit var history: HistoryStore
     private var pendingUrl: String? = null
     private var pendingFiles: ArrayList<Uri>? = null
-    private var pendingVideo: Uri? = null
+    private var pendingMedia: List<AlbumItem>? = null
     private var tvState: JSONObject? = null
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) sendFiles(listOf(uri))
     }
 
-    private val videoPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) playFromPhone(uri)
-    }
-
-    private val notificationPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         RemoteSessionManager.ensureInitialized(this)
         history = HistoryStore.get(this)
         binding = ActivityPhoneRemoteBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        showContent(binding.root)
 
         setupUi()
         if (savedInstanceState != null) {
@@ -63,7 +52,6 @@ class PhoneRemoteActivity : RemoteActivity() {
             pendingUrl = savedInstanceState.getString(STATE_PENDING_URL)
             pendingFiles =
                 BundleCompat.getParcelableArrayList(savedInstanceState, STATE_PENDING_FILES, Uri::class.java)
-            pendingVideo = BundleCompat.getParcelable(savedInstanceState, STATE_PENDING_VIDEO, Uri::class.java)
         } else {
             handleShareIntent(intent)
         }
@@ -73,6 +61,7 @@ class PhoneRemoteActivity : RemoteActivity() {
         super.onStart()
         showHistoryHint()
         showPage()
+        binding.tvAlbumHint.text = if (AlbumSession.isActive) "正在投屏" else "照片和视频"
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -80,7 +69,6 @@ class PhoneRemoteActivity : RemoteActivity() {
         outState.putString(STATE_URL_DRAFT, binding.etUrl.text?.toString().orEmpty())
         outState.putString(STATE_PENDING_URL, pendingUrl)
         outState.putParcelableArrayList(STATE_PENDING_FILES, pendingFiles)
-        outState.putParcelable(STATE_PENDING_VIDEO, pendingVideo)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -107,8 +95,7 @@ class PhoneRemoteActivity : RemoteActivity() {
         binding.btnTrackpad.setOnClickListener { startActivity(Intent(this, TrackpadActivity::class.java)) }
         binding.btnFiles.setOnClickListener { startActivity(Intent(this, FilesActivity::class.java)) }
         binding.btnHistory.setOnClickListener { startActivity(Intent(this, HistoryActivity::class.java)) }
-        binding.btnPlayVideo.setOnClickListener { videoPicker.launch(arrayOf("video/*")) }
-        binding.tvPlayVideoHint.text = "不用传到电视"
+        binding.btnAlbum.setOnClickListener { startActivity(Intent(this, AlbumActivity::class.java)) }
         binding.tvTrackpadHint.text = "看着电视操作"
 
         // File managers often mislabel files, so every type stays selectable.
@@ -149,9 +136,9 @@ class PhoneRemoteActivity : RemoteActivity() {
             pendingFiles = null
             sendFiles(it)
         }
-        pendingVideo?.let {
-            pendingVideo = null
-            playFromPhone(it)
+        pendingMedia?.let {
+            pendingMedia = null
+            showShared(it)
         }
     }
 
@@ -182,12 +169,12 @@ class PhoneRemoteActivity : RemoteActivity() {
             binding.tvPageTitle.text = state.optString("title").ifEmpty { "正在打开" }
             binding.tvPageHost.text =
                 when {
-                    state.optBoolean("streaming") -> "手机里的视频"
+                    state.optBoolean("album") -> "不会存到电视"
                     state.optString("file").isNotEmpty() -> "电视文件"
                     else -> HistoryStore.hostOf(url)
                 }
-            // The address of a phone video stops working after playback, so it is not worth saving.
-            binding.btnFavorite.isEnabled = !state.optBoolean("streaming")
+            // Album items are only available while casting, so there is nothing to save.
+            binding.btnFavorite.isEnabled = !state.optBoolean("album")
             binding.btnBack.isEnabled = state.optBoolean("canGoBack")
             binding.btnForward.isEnabled = state.optBoolean("canGoForward")
         } else {
@@ -212,7 +199,7 @@ class PhoneRemoteActivity : RemoteActivity() {
     private fun showUrlHint(connected: Boolean) {
         binding.tvUrlHint.visibility = if (connected) View.GONE else View.VISIBLE
         binding.tvUrlHint.text = when {
-            pendingVideo != null -> "连上后会自动播放视频"
+            pendingMedia != null -> "连上后会自动投到电视"
             pendingFiles != null -> "连上后会自动把文件传到电视"
             pendingUrl != null -> "连上后会自动打开：$pendingUrl"
             else -> "现在输入的网址，连上后会自动打开"
@@ -277,8 +264,9 @@ class PhoneRemoteActivity : RemoteActivity() {
     private fun handleShareIntent(intent: Intent?) {
         val files = sharedFiles(intent ?: return)
         if (files.isNotEmpty()) {
-            val single = files.singleOrNull()
-            if (single != null && isVideo(single)) playFromPhone(single) else sendFiles(files)
+            val items = files.map { MediaLibrary.describe(this, it) }
+            val isMedia = items.all { it.isVideo || it.type.startsWith("image/") }
+            if (isMedia) showShared(items) else sendFiles(files)
             return
         }
         if (intent.action != Intent.ACTION_SEND) return
@@ -294,9 +282,6 @@ class PhoneRemoteActivity : RemoteActivity() {
         Intent.ACTION_VIEW -> listOfNotNull(intent.data)
         else -> emptyList()
     }
-
-    private fun isVideo(uri: Uri) =
-        FileInfo.typeOf(this, uri, FileInfo.read(this, uri).name).startsWith("video/")
 
     /** One APK installs without being saved. Anything else is saved, and opened if it is the only file. */
     private fun sendFiles(files: List<Uri>) {
@@ -317,22 +302,16 @@ class PhoneRemoteActivity : RemoteActivity() {
         startActivity(Intent(this, FilesActivity::class.java))
     }
 
-    /** Plays a video without copying it to the TV. */
-    private fun playFromPhone(uri: Uri) {
+    /** Shows shared photos and videos on the TV without copying them there. */
+    private fun showShared(items: List<AlbumItem>) {
         if (!wsClient.isConnected) {
-            pendingVideo = uri
+            pendingMedia = items
             RemoteSessionManager.rescan()
             showUrlHint(connected = false)
             return
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            // Playback works either way. The notification only adds a way to stop it.
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        StreamService.play(this, uri)
-        toast("正在电视上播放，手机请保持连接 Wi-Fi")
+        AlbumSession.start(this, items, 0)
+        startActivity(Intent(this, AlbumActivity::class.java))
     }
 
     private fun extractUrl(text: String): String? {

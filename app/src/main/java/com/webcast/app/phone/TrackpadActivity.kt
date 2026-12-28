@@ -14,7 +14,7 @@ class TrackpadActivity : RemoteActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityTrackpadBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        showContent(binding.root)
 
         binding.btnUp.setOnClickListener { finish() }
         binding.trackpadView.listener = object : TrackpadView.Listener {

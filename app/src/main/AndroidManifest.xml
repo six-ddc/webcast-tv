@@ -11,6 +11,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <uses-feature
@@ -87,6 +93,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".phone.AlbumActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
+        <activity
             android:name=".phone.FilesActivity"
             android:exported="false" />
 
@@ -108,7 +119,7 @@
             android:foregroundServiceType="mediaProjection" />
 
         <service
-            android:name=".phone.StreamService"
+            android:name=".phone.MediaServerService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
     </application>

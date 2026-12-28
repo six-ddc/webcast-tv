@@ -106,17 +106,16 @@ class FileRoutes(
         .put("kind", kindOf(file.name).name.lowercase())
         .put("ageMs", (System.currentTimeMillis() - file.lastModified()).coerceAtLeast(0L))
 
-    /** A page that shows one image or video, from this TV or live from a phone. */
+    /** A page that shows one saved image or video. */
     private fun respondViewer(http: HttpExchange) {
         val name = http.query("name")
-        val stream = http.query("stream")
-        if (stream.isEmpty() && store.find(name) == null) {
+        if (store.find(name) == null) {
             http.respondNotFound()
             return
         }
         val title = TextUtils.htmlEncode(name)
-        val source = TextUtils.htmlEncode(stream.ifEmpty { "/media?name=${Uri.encode(name)}" })
-        val element = if (stream.isNotEmpty() || kindOf(name) == Kind.VIDEO) {
+        val source = "/media?name=${Uri.encode(name)}"
+        val element = if (kindOf(name) == Kind.VIDEO) {
             "<video src=\"$source\" controls autoplay></video>$PLAYER_SCRIPT"
         } else {
             "<img src=\"$source\" alt=\"$title\">"

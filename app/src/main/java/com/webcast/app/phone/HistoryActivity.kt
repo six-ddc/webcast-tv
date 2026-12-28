@@ -26,7 +26,7 @@ class HistoryActivity : RemoteActivity() {
         super.onCreate(savedInstanceState)
         history = HistoryStore.get(this)
         binding = ActivityHistoryBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        showContent(binding.root)
         binding.btnUp.setOnClickListener { finish() }
         binding.btnClear.setOnClickListener { confirmClear() }
         binding.etSearch.doAfterTextChanged { show() }
