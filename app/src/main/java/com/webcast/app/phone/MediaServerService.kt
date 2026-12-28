@@ -188,7 +188,7 @@ class MediaServerService : Service() {
 
     private fun notification(): Notification {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "相册投屏", NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(CHANNEL_ID, getString(R.string.album), NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
         val immutable = PendingIntent.FLAG_IMMUTABLE
@@ -198,10 +198,10 @@ class MediaServerService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_img)
-            .setContentTitle("正在投屏相册")
-            .setContentText("手机请保持连接 Wi-Fi")
+            .setContentTitle(getString(R.string.album_notification))
+            .setContentText(getString(R.string.album_notification_text))
             .setContentIntent(open)
-            .addAction(0, "结束投屏", stop)
+            .addAction(0, getString(R.string.stop_casting), stop)
             .setOngoing(true)
             .build()
     }

@@ -45,18 +45,18 @@ class HistoryActivity : RemoteActivity() {
 
         if (matches.isEmpty()) {
             addText(
-                if (query.isEmpty()) "投到电视的网页和文件会记在这里。" else "没有找到“$query”",
+                if (query.isEmpty()) getString(R.string.history_empty) else getString(R.string.history_no_match, query),
                 R.style.Text_Body, 32
             )
             return
         }
         if (favorites.isNotEmpty()) {
-            addText("常用", R.style.Text_Muted, 22)
+            addText(getString(R.string.favorites), R.style.Text_Muted, 22)
             favorites.chunked(2).forEach { addFavorites(it) }
         }
         var day = ""
         for (entry in recent) {
-            val entryDay = Dates.day(entry.openedAt)
+            val entryDay = Dates.day(this, entry.openedAt)
             if (entryDay != day) {
                 day = entryDay
                 addText(day, R.style.Text_Muted, 22)
@@ -88,7 +88,7 @@ class HistoryActivity : RemoteActivity() {
             val item = ItemFavoriteBinding.inflate(layoutInflater, row, true)
             if (index > 0) (item.root.layoutParams as LinearLayout.LayoutParams).marginStart = gap
             item.tvTitle.text = entry.title
-            item.tvHost.text = entry.source
+            item.tvHost.text = entry.source(this)
             item.root.setOnClickListener { open(entry) }
             item.root.setOnLongClickListener {
                 showMenu(it, entry)
@@ -107,28 +107,28 @@ class HistoryActivity : RemoteActivity() {
     private fun addRow(entry: HistoryStore.Entry) {
         val row = ItemHistoryBinding.inflate(layoutInflater, binding.historyList, true)
         row.tvTitle.text = entry.title
-        row.tvHost.text = entry.source
-        row.tvTime.text = Dates.time(entry.openedAt)
+        row.tvHost.text = entry.source(this)
+        row.tvTime.text = Dates.time(this, entry.openedAt)
         row.rowBody.setOnClickListener { open(entry) }
         row.btnMore.setOnClickListener { showMenu(it, entry) }
     }
 
     private fun showMenu(anchor: View, entry: HistoryStore.Entry) {
         PopupMenu(this, anchor).apply {
-            menu.add(if (entry.favorite) "从常用中移除" else "加入常用").setOnMenuItemClickListener {
+            menu.add(if (entry.favorite) R.string.favorite_remove else R.string.favorite_add).setOnMenuItemClickListener {
                 history.setFavorite(entry.url, entry.title, !entry.favorite)
                 this@HistoryActivity.show()
                 true
             }
             if (entry.fileName == null) {
-                menu.add("复制网址").setOnMenuItemClickListener {
+                menu.add(R.string.copy_url).setOnMenuItemClickListener {
                     (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager)
-                        .setPrimaryClip(ClipData.newPlainText("网址", entry.url))
-                    toast("已复制网址")
+                        .setPrimaryClip(ClipData.newPlainText(getString(R.string.url_label), entry.url))
+                    toast(R.string.url_copied)
                     true
                 }
             }
-            menu.add("删除记录").setOnMenuItemClickListener {
+            menu.add(R.string.delete_entry).setOnMenuItemClickListener {
                 history.remove(entry.url)
                 this@HistoryActivity.show()
                 true
@@ -139,7 +139,7 @@ class HistoryActivity : RemoteActivity() {
 
     private fun open(entry: HistoryStore.Entry) {
         if (!wsClient.isConnected) {
-            toast("还没连接电视")
+            toast(R.string.no_tv)
             return
         }
         val file = entry.fileName
@@ -153,19 +153,19 @@ class HistoryActivity : RemoteActivity() {
             result.onSuccess {
                 history.add(entry.url)
                 finish()
-            }.onFailure { toast(it.message.orEmpty()) }
+            }.onFailure { toast(textOf(it)) }
         }
     }
 
     private fun confirmClear() {
         MaterialAlertDialogBuilder(this)
-            .setTitle("清空打开记录？")
-            .setMessage("常用里的网页会保留。")
-            .setPositiveButton("清空") { _, _ ->
+            .setTitle(R.string.clear_history_title)
+            .setMessage(R.string.clear_history_message)
+            .setPositiveButton(R.string.clear) { _, _ ->
                 history.clear()
                 show()
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 }

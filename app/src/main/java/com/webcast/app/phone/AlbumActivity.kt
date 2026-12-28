@@ -13,11 +13,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.SeekBar
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.webcast.app.R
+import com.webcast.app.core.AppMessage
 import com.webcast.app.databinding.ActivityAlbumBinding
 import com.webcast.app.databinding.ItemAlbumBinding
 import com.webcast.app.databinding.ItemFolderBinding
@@ -136,12 +138,12 @@ class AlbumActivity : RemoteActivity(), AlbumSession.Listener {
         binding.partialGroup.visibility =
             if (access == MediaLibrary.Access.PARTIAL) View.VISIBLE else View.GONE
         if (access == MediaLibrary.Access.NONE) {
-            showEmpty("允许访问照片和视频后，点一下就能投到电视。\n内容不会存到电视。", canAllow = true)
+            showEmpty(R.string.album_permission, canAllow = true)
             return
         }
         thread(name = "MediaLibrary") {
-            val result = try { MediaLibrary.load(applicationContext) } catch (_: Exception) { emptyList() }
-            val loaded = MediaLibrary.folders(result)
+            val result = try { MediaLibrary.load(this) } catch (_: Exception) { emptyList() }
+            val loaded = MediaLibrary.folders(this, result)
             runOnUiThread { if (!isDestroyed) showLibrary(loaded) }
         }
     }
@@ -149,7 +151,7 @@ class AlbumActivity : RemoteActivity(), AlbumSession.Listener {
     private fun showLibrary(loaded: List<AlbumFolder>) {
         folders = loaded
         if (loaded.first().items.isEmpty()) {
-            showEmpty("手机里还没有照片和视频", canAllow = false)
+            showEmpty(R.string.album_empty, canAllow = false)
             return
         }
         binding.emptyGroup.visibility = View.GONE
@@ -166,12 +168,12 @@ class AlbumActivity : RemoteActivity(), AlbumSession.Listener {
         adapter.notifyDataSetChanged()
     }
 
-    private fun showEmpty(text: String, canAllow: Boolean) {
+    private fun showEmpty(@StringRes text: Int, canAllow: Boolean) {
         shown = emptyList()
         adapter.notifyDataSetChanged()
         binding.grid.visibility = View.GONE
         binding.emptyGroup.visibility = View.VISIBLE
-        binding.tvEmpty.text = text
+        binding.tvEmpty.setText(text)
         binding.btnAllow.visibility = if (canAllow) View.VISIBLE else View.GONE
     }
 
@@ -199,7 +201,7 @@ class AlbumActivity : RemoteActivity(), AlbumSession.Listener {
 
     private fun cast(position: Int) {
         if (!wsClient.isConnected) {
-            toast("还没连接电视")
+            toast(R.string.no_tv)
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !AlbumSession.isActive &&
@@ -210,7 +212,7 @@ class AlbumActivity : RemoteActivity(), AlbumSession.Listener {
         AlbumSession.start(this, shown, position)
     }
 
-    override fun onAlbumError(message: String) = toast(message)
+    override fun onAlbumError(itemName: String) = toast(AppMessage.PLAYBACK_FAILED.text(this, itemName))
 
     override fun onAlbumChanged() {
         val item = AlbumSession.current
@@ -219,8 +221,8 @@ class AlbumActivity : RemoteActivity(), AlbumSession.Listener {
         binding.btnStop.visibility = if (item != null) View.VISIBLE else View.GONE
         if (item == null) return
 
-        binding.tvCurrentName.text = item.name.ifEmpty { if (item.isVideo) "视频" else "照片" }
-        binding.tvCurrentPlace.text = "第 ${AlbumSession.index + 1} 个，共 ${AlbumSession.items.size} 个"
+        binding.tvCurrentName.text = item.name.ifEmpty { getString(if (item.isVideo) R.string.video else R.string.photo) }
+        binding.tvCurrentPlace.text = getString(R.string.album_position, AlbumSession.index + 1, AlbumSession.items.size)
         setEnabled(binding.btnPrevious, AlbumSession.hasPrevious)
         setEnabled(binding.btnNext, AlbumSession.hasNext)
 
@@ -233,13 +235,13 @@ class AlbumActivity : RemoteActivity(), AlbumSession.Listener {
         val auto = AlbumSession.autoAdvance
         binding.btnAuto.setBackgroundResource(if (auto) R.drawable.bg_primary else R.drawable.bg_key_strong)
         binding.btnAuto.setTextColor(getColor(if (auto) R.color.on_accent else R.color.text))
-        binding.btnAuto.contentDescription = if (auto) "自动翻页，已打开" else "自动翻页，已关闭"
+        binding.btnAuto.contentDescription = getString(if (auto) R.string.slideshow_on else R.string.slideshow_off)
         if (item.isVideo) showPlayback(AlbumSession.playback)
     }
 
     private fun showPlayback(playback: AlbumSession.Playback) {
         binding.btnPause.setImageResource(if (playback.paused) R.drawable.ic_play else R.drawable.ic_pause)
-        binding.btnPause.contentDescription = if (playback.paused) "播放" else "暂停"
+        binding.btnPause.contentDescription = getString(if (playback.paused) R.string.play else R.string.pause)
         binding.tvDuration.text = time(playback.durationMs)
         if (seeking) return
         binding.seekBar.max = playback.durationMs.toInt().coerceAtLeast(1)
@@ -285,8 +287,10 @@ class AlbumActivity : RemoteActivity(), AlbumSession.Listener {
             holder.binding.tvDuration.visibility = if (item.isVideo) View.VISIBLE else View.GONE
             holder.binding.tvDuration.text = item.duration
             holder.binding.selection.visibility = if (selected) View.VISIBLE else View.GONE
+            val label =
+                if (item.isVideo) getString(R.string.video_length, item.duration) else getString(R.string.photo)
             holder.itemView.contentDescription =
-                (if (item.isVideo) "视频，${item.duration}" else "照片") + if (selected) "，正在电视上显示" else ""
+                if (selected) getString(R.string.item_on_tv, label) else label
         }
     }
 

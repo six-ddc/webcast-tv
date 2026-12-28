@@ -10,6 +10,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import androidx.annotation.StringRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -33,7 +34,7 @@ class MirrorActivity : RemoteActivity(), RemoteSessionManager.MirrorListener, Su
     private var surfaceReady = false
     private var tvConnected = false
     private val noFrameHint = Runnable {
-        binding.tvMirrorStatus.text = "没有收到电视画面\n请确认手机和电视安装的是同一个新版本"
+        binding.tvMirrorStatus.setText(R.string.mirror_no_frame)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -112,16 +113,18 @@ class MirrorActivity : RemoteActivity(), RemoteSessionManager.MirrorListener, Su
     }
 
     private fun showQualityButton() {
-        binding.btnMirrorQualityLabel.text = if (prefersFast) "流畅" else "清晰"
+        binding.btnMirrorQualityLabel.setText(
+            if (prefersFast) R.string.quality_smooth else R.string.quality_sharp
+        )
         binding.btnMirrorQuality.contentDescription =
-            if (prefersFast) "现在是流畅，点按换成清晰" else "现在是清晰，点按换成流畅"
+            getString(if (prefersFast) R.string.quality_smooth_description else R.string.quality_sharp_description)
     }
 
     private fun showZoomButton() {
         val adjusting = binding.mirrorView.isAdjusting
-        binding.btnMirrorZoomLabel.text = if (adjusting) "完成" else "放大"
+        binding.btnMirrorZoomLabel.setText(if (adjusting) R.string.done else R.string.zoom)
         binding.btnMirrorZoomIcon.setImageResource(if (adjusting) R.drawable.ic_check else R.drawable.ic_zoom)
-        if (adjusting) toast("双指缩放，单指移动，调好后点“完成”")
+        if (adjusting) toast(R.string.zoom_help)
     }
 
     private fun showKeyboard(visible: Boolean) {
@@ -170,7 +173,7 @@ class MirrorActivity : RemoteActivity(), RemoteSessionManager.MirrorListener, Su
         stopMirror()
     }
 
-    override fun onConnectionChanged(connected: Boolean, label: String) {
+    override fun onConnectionChanged(connected: Boolean, label: Int) {
         tvConnected = connected
         stopMirror()
         if (connected) startMirror() else showStatus(label)
@@ -178,12 +181,12 @@ class MirrorActivity : RemoteActivity(), RemoteSessionManager.MirrorListener, Su
 
     private fun startMirror() {
         if (!surfaceReady || !tvConnected || decoder != null) return
-        showStatus("正在获取电视画面...")
+        showStatus(R.string.mirror_loading)
         binding.root.postDelayed(noFrameHint, FIRST_FRAME_TIMEOUT_MS)
         decoder = VideoDecoder(
             surface = binding.mirrorView.surfaceView.holder.surface,
             onFirstFrame = { runOnUiThread { showPicture() } },
-            onError = { runOnUiThread { showStatus("手机解码画面失败，请退出后重试") } }
+            onError = { runOnUiThread { showStatus(R.string.mirror_decode_failed) } }
         )
         wsClient.startMirror(prefersFast)
     }
@@ -204,11 +207,11 @@ class MirrorActivity : RemoteActivity(), RemoteSessionManager.MirrorListener, Su
         binding.mirrorView.acceptsTouch = true
     }
 
-    private fun showStatus(text: String) {
+    private fun showStatus(@StringRes text: Int) {
         binding.root.removeCallbacks(noFrameHint)
         binding.mirrorView.acceptsTouch = false
         binding.tvMirrorStats.text = ""
-        binding.tvMirrorStatus.text = text
+        binding.tvMirrorStatus.setText(text)
         binding.tvMirrorStatus.visibility = View.VISIBLE
     }
 
@@ -226,17 +229,20 @@ class MirrorActivity : RemoteActivity(), RemoteSessionManager.MirrorListener, Su
             }
             "mirror_status" -> runOnUiThread { showStatus(statusText(message.optString("status"))) }
             "mirror_stats" -> runOnUiThread {
-                binding.tvMirrorStats.text =
-                    "${message.optInt("height")}p\n${message.optInt("fps")} 帧\n编码 ${message.optInt("encodeMs")}\n网络 ${message.optInt("networkMs")}"
+                binding.tvMirrorStats.text = getString(
+                    R.string.mirror_stats,
+                    message.optInt("height"), message.optInt("fps"),
+                    message.optInt("encodeMs"), message.optInt("networkMs")
+                )
             }
         }
     }
 
-    private fun statusText(status: String) = when (status) {
-        "need_permission" -> "请用电视遥控器允许录制屏幕\n允许后画面会自动出现"
-        "denied" -> "电视上没有允许录制屏幕\n退出后重新进入可再次申请"
-        "unsupported" -> "这台电视不支持录制屏幕，请使用触控板操作"
-        "stopped" -> "电视已停止录制屏幕\n退出后重新进入可再次申请"
-        else -> "电视画面编码失败，请退出后重试"
+    private fun statusText(status: String): Int = when (status) {
+        "need_permission" -> R.string.mirror_need_permission
+        "denied" -> R.string.mirror_denied
+        "unsupported" -> R.string.mirror_unsupported
+        "stopped" -> R.string.mirror_stopped
+        else -> R.string.mirror_error
     }
 }

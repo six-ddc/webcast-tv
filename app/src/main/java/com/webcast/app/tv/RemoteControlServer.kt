@@ -1,8 +1,10 @@
 package com.webcast.app.tv
 
 import android.content.Context
+import android.content.res.Configuration
 import android.util.Log
 import com.webcast.app.core.AppConfig
+import com.webcast.app.core.AppMessage
 import com.webcast.app.core.HttpExchange
 import org.java_websocket.WebSocket
 import org.java_websocket.handshake.ClientHandshake
@@ -11,6 +13,7 @@ import org.json.JSONObject
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
@@ -28,6 +31,9 @@ class RemoteControlServer(
     companion object {
         private const val TAG = "RemoteControlServer"
         private const val HTTP_TIMEOUT_MS = 30_000
+        private val TEXT_PATTERN = Regex("\\{\\{(\\w+)\\}\\}")
+        /** Stands for a message's argument until the page fills it in. */
+        private const val ARGUMENT = "{0}"
     }
 
     /** Tracks frames sent to one watching phone until it acknowledges them. */
@@ -126,7 +132,7 @@ class RemoteControlServer(
                 val http = HttpExchange(s)
                 when {
                     http.method == "GET" && http.path == "/" ->
-                        http.respondHtml(readAsset("remote.html").replace("__WS_PORT__", wsPort.toString()))
+                        http.respondHtml(webRemote(http.header("accept-language").orEmpty()))
                     http.path == AlbumPlayer.PATH && http.isLocal -> http.respondHtml(readAsset("album.html"))
                     !fileRoutes.handle(http) -> http.respondNotFound()
                 }
@@ -134,6 +140,26 @@ class RemoteControlServer(
                 Log.w(TAG, "HTTP request failed", e)
             }
         }
+    }
+
+    /** Fills in the texts in the browser's language, which may differ from the TV's. */
+    private fun webRemote(acceptLanguage: String): String {
+        val language = if (acceptLanguage.trim().startsWith("zh", ignoreCase = true)) "zh-CN" else "en"
+        val configuration = Configuration(context.resources.configuration)
+        configuration.setLocale(Locale.forLanguageTag(language))
+        val localized = context.createConfigurationContext(configuration)
+        val messages = JSONObject()
+        for (message in AppMessage.entries) messages.put(message.code, message.text(localized, ARGUMENT))
+        return readAsset("remote.html")
+            .replace("__WS_PORT__", wsPort.toString())
+            .replace("__LANG__", language)
+            .replace("__MESSAGES__", messages.toString().replace("</", "<\\/"))
+            .replace(TEXT_PATTERN) { match -> webText(localized, match.groupValues[1]) }
+    }
+
+    private fun webText(localized: Context, name: String): String {
+        val id = localized.resources.getIdentifier(name, "string", localized.packageName)
+        return localized.getString(id)
     }
 
     private fun readAsset(name: String) = context.assets.open(name).bufferedReader().use { it.readText() }

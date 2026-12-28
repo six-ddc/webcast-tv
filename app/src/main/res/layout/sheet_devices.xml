@@ -21,7 +21,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="选择电视" />
+            android:text="@string/choose_tv" />
 
         <ImageButton
             android:id="@+id/btnClose"
@@ -29,7 +29,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:src="@drawable/ic_close"
-            android:contentDescription="关闭"
+            android:contentDescription="@string/close"
             android:layout_marginEnd="-11dp" />
     </LinearLayout>
 
@@ -39,7 +39,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="还没找到电视。请在电视上打开 WebCast TV，并连同一个 Wi-Fi。" />
+        android:text="@string/no_tv_found" />
 
     <LinearLayout
         android:id="@+id/deviceList"
@@ -60,7 +60,7 @@
             android:layout_width="0dp"
             android:layout_height="50dp"
             android:layout_weight="1"
-            android:text="重新查找" />
+            android:text="@string/search_again" />
 
         <TextView
             android:id="@+id/btnManualIp"
@@ -69,7 +69,7 @@
             android:layout_height="50dp"
             android:layout_weight="1"
             android:layout_marginStart="10dp"
-            android:text="输入 IP 地址" />
+            android:text="@string/enter_ip" />
     </LinearLayout>
 
     <TextView
@@ -80,5 +80,5 @@
         android:layout_marginTop="14dp"
         android:textSize="15sp"
         android:textColor="@color/text_muted"
-        android:text="把这台设备当电视用" />
+        android:text="@string/become_tv" />
 </LinearLayout>

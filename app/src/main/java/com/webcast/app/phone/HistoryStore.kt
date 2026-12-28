@@ -3,6 +3,7 @@ package com.webcast.app.phone
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
+import com.webcast.app.R
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -13,7 +14,8 @@ class HistoryStore private constructor(context: Context) {
         /** The TV file this entry opens, or null for a web page. */
         val fileName: String? get() = if (url.startsWith(FILE_PREFIX)) url.removePrefix(FILE_PREFIX) else null
 
-        val source: String get() = if (fileName != null) "电视文件" else hostOf(url)
+        fun source(context: Context): String =
+            if (fileName != null) context.getString(R.string.tv_files) else hostOf(url)
     }
 
     companion object {

@@ -1,5 +1,6 @@
 package com.webcast.app.phone
 
+import com.webcast.app.R
 import com.webcast.app.core.AppConfig
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -11,7 +12,7 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 class TvWebSocketClient(
-    private val onStatusChanged: (connected: Boolean, label: String) -> Unit,
+    private val onStatusChanged: (connected: Boolean, label: Int) -> Unit,
     private val onStateReceived: (JSONObject) -> Unit,
     private val onNotice: (JSONObject) -> Unit,
     private val onAlbumStatus: (JSONObject) -> Unit,
@@ -46,12 +47,12 @@ class TvWebSocketClient(
         currentEndpoint = normalized
         currentName = displayName?.ifBlank { null } ?: normalized.substringBefore(":")
         val request = Request.Builder().url("ws://$normalized").build()
-        onStatusChanged(false, "正在连接")
+        onStatusChanged(false, R.string.status_connecting)
 
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 isConnected = true
-                onStatusChanged(true, "已连接")
+                onStatusChanged(true, R.string.status_connected)
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
@@ -74,12 +75,12 @@ class TvWebSocketClient(
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 isConnected = false
-                onStatusChanged(false, "正在重连")
+                onStatusChanged(false, R.string.status_reconnecting)
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 isConnected = false
-                onStatusChanged(false, "正在查找")
+                onStatusChanged(false, R.string.status_searching)
             }
         })
     }

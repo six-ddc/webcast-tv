@@ -10,7 +10,7 @@ AI makes it quick to build a page: a 3D model, a dashboard, a slide deck, a smal
 - **Rendered by the TV**: the page is laid out for the big screen instead of being a stretched copy of your phone.
 - **Feels like touching the page**: taps, swipes, pinches and other multi-finger gestures go straight to the page.
 
-It runs on Android TV and Android phones. Install the same APK on both and connect them to the same Wi-Fi. There is no account and no cloud service. The app's interface is currently in Chinese.
+It runs on Android TV and Android phones. Install the same APK on both and connect them to the same Wi-Fi. There is no account and no cloud service. The app follows your device's language, in English or Simplified Chinese.
 
 ## Screens
 
@@ -18,23 +18,23 @@ It runs on Android TV and Android phones. Install the same APK on both and conne
 | --- | --- | --- | --- | --- |
 | ![Home screen with the page now on the TV](docs/images/home.png) | ![Photo grid with one photo on the TV](docs/images/album.png) | ![Files on the TV with free space and actions](docs/images/files.png) | ![Pages and files opened before](docs/images/history.png) | ![One-finger trackpad with a scroll strip and keys](docs/images/trackpad.png) |
 
-These are design mockups with sample content. The app may look slightly different.
+These are design mockups with sample content in Chinese. The app may look slightly different.
 
 ## Features
 
 - **One APK, two modes**: it acts as the receiver on a TV and as the remote on a phone. You can also switch modes by hand.
 - **Automatic discovery**: the phone finds the TV over UDP broadcast and mDNS. If that fails, enter the TV's IP address. Phones without the app can scan the QR code on the TV to use the web remote.
-- **Live view control** (看着画面操作): shows the TV picture on your phone in landscape and forwards your touches to the page. It suits 3D models, maps and other multi-touch pages.
+- **Live view control**: shows the TV picture on your phone in landscape and forwards your touches to the page. It suits 3D models, maps and other multi-touch pages.
   - The TV records its screen and streams it as H.264. Allow this once with the TV remote, and again each time the TV app restarts.
-  - Choose between sharp (清晰, up to 1080p) and smooth (流畅, 540p with lower latency). Zoom (放大) enlarges only the picture on your phone.
+  - Choose between sharp (up to 1080p) and smooth (540p with lower latency). Zoom enlarges only the picture on your phone.
   - The TV streams only while this screen is open on the phone and the TV app is in the foreground.
-- **Trackpad** (触控板): slide one finger to move the pointer, tap to click, hold and slide to drag, and use the strip on the right to scroll. The same screen has arrow keys, Space, Backspace, Esc and text input.
-- **TV files** (电视文件): save files on the TV, check free space, open single-file HTML pages, view images, play videos and install APKs.
+- **Trackpad**: slide one finger to move the pointer, tap to click, hold and slide to drag, and use the strip on the right to scroll. The same screen has arrow keys, Space, Backspace, Esc and text input.
+- **TV files**: save files on the TV, check free space, open single-file HTML pages, view images, play videos and install APKs.
   - Files are stored in the app's own folder and are removed when you uninstall the app. APKs are deleted after they install successfully.
   - The app always leaves 500 MB free on the TV. APK installs must be confirmed on the TV, and split packages (`.xapk`, `.apks`) are not supported.
   - Any device on the same network can send, list and delete files without pairing.
-- **History** (打开记录): search, favorite and reopen the pages and files you have shown. History stays on the phone.
-- **Album** (相册投屏): browse the photos and videos on your phone and tap one to show it on the TV. Nothing is copied to the TV. Skip between items, turn pages automatically, and pause or seek videos. Keep the phone on Wi-Fi while casting.
+- **History**: search, favorite and reopen the pages and files you have shown. History stays on the phone.
+- **Album**: browse the photos and videos on your phone and tap one to show it on the TV. Nothing is copied to the TV. Skip between items, turn pages automatically, and pause or seek videos. Keep the phone on Wi-Fi while casting.
 - **Share menu**: share something to WebCast TV from another app, and it goes to the right place:
   - Links open on the TV.
   - Photos and videos play from the phone, like in the album.

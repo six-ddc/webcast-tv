@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="__LANG__">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>WebCast TV 遥控器</title>
+  <title>{{web_title}}</title>
   <style>
     :root { --ground:#26292b; --raised:#303538; --key:#373c3f; --key2:#454b4f; --line:#41474a; --text:#f3f2ed; --muted:#b3b9bb; --accent:#f2c14e; --ink:#1f2123; }
     * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -24,7 +24,7 @@
     nav { display:flex; justify-content:space-between; margin:0 -11px; }
     nav button { width:44px; height:44px; display:grid; place-items:center; }
     #pad { flex:1; min-height:220px; display:flex; overflow:hidden; border-radius:24px 24px 8px 8px; background:var(--raised); touch-action:none; user-select:none; -webkit-user-select:none; }
-    #move { flex:1; display:flex; align-items:flex-end; padding:20px; }
+    #move { flex:1; white-space:pre-line; display:flex; align-items:flex-end; padding:20px; }
     #wheel { width:60px; padding:16px 0; text-align:center; font-size:13px; background:repeating-linear-gradient(transparent 0 20px,#7d8589 20px 22px) center/14px 100% no-repeat var(--key); }
     #wheel span { background:var(--key); padding:4px 8px; }
     .mouse { display:grid; grid-template-columns:1fr 1fr; gap:3px; margin-top:-9px; }
@@ -39,34 +39,39 @@
   </style>
 </head>
 <body>
-  <header><span id="dot"></span><h1 id="title">WebCast TV</h1><span id="st" class="muted">正在连接</span></header>
-  <form class="field" onsubmit="castUrl(); return false;"><input id="urlInput" type="text" inputmode="url" autocapitalize="off" aria-label="网址" placeholder="输入网址，投到电视" /><button>投屏</button></form>
+  <header><span id="dot"></span><h1 id="title">WebCast TV</h1><span id="st" class="muted">{{status_connecting}}</span></header>
+  <form class="field" onsubmit="castUrl(); return false;"><input id="urlInput" type="text" inputmode="url" autocapitalize="off" aria-label="{{url_label}}" placeholder="{{url_hint}}" /><button>{{cast}}</button></form>
   <nav>
-    <button aria-label="后退" onclick="nav('back')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"></path></svg></button>
-    <button aria-label="前进" onclick="nav('forward')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button>
-    <button aria-label="刷新" onclick="nav('reload')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"></path></svg></button>
-    <button aria-label="显示或隐藏电视等待页" onclick="nav('toggle_pairing')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 5h18v12H3zM8 21h8"></path></svg></button>
+    <button aria-label="{{nav_back}}" onclick="nav('back')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"></path></svg></button>
+    <button aria-label="{{nav_forward}}" onclick="nav('forward')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <button aria-label="{{nav_reload}}" onclick="nav('reload')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"></path></svg></button>
+    <button aria-label="{{web_toggle_start}}" onclick="nav('toggle_pairing')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 5h18v12H3zM8 21h8"></path></svg></button>
   </nav>
-  <div id="pad"><div id="move" class="muted">滑动移动指针<br>轻点是左键<br>按住再滑可以拖拽</div><div id="wheel"><span>滚动</span></div></div>
-  <div class="mouse"><button onclick="send({type:'cursor_click'})">左键</button><button onclick="send({type:'cursor_right_click'})">右键</button></div>
+  <div id="pad"><div id="move" class="muted">{{trackpad_help}}</div><div id="wheel"><span>{{scroll}}</span></div></div>
+  <div class="mouse"><button onclick="send({type:'cursor_click'})">{{mouse_left}}</button><button onclick="send({type:'cursor_right_click'})">{{mouse_right}}</button></div>
   <div class="keys">
-    <button aria-label="左" onclick="key('ArrowLeft')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"></path></svg></button><button aria-label="上" onclick="key('ArrowUp')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 15l6-6 6 6"></path></svg></button><button aria-label="下" onclick="key('ArrowDown')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 9l6 6 6-6"></path></svg></button><button aria-label="右" onclick="key('ArrowRight')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button><button onclick="key('Space')">空格</button><button onclick="key('Backspace')">退格</button><button onclick="key('Escape')">Esc</button>
+    <button aria-label="{{key_left}}" onclick="key('ArrowLeft')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"></path></svg></button><button aria-label="{{key_up}}" onclick="key('ArrowUp')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 15l6-6 6 6"></path></svg></button><button aria-label="{{key_down}}" onclick="key('ArrowDown')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 9l6 6 6-6"></path></svg></button><button aria-label="{{key_right}}" onclick="key('ArrowRight')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button><button onclick="key('Space')">{{key_space}}</button><button onclick="key('Backspace')">{{key_backspace}}</button><button onclick="key('Escape')">Esc</button>
   </div>
-  <form class="field" onsubmit="sendText(); return false;"><input id="textInput" type="text" aria-label="输入文字" placeholder="给电视输入文字" /><button>发送</button></form>
-  <div class="file"><button id="fileBtn" onclick="pickFile()">传文件</button><span id="fileMsg" class="muted" role="status">安装包、网页、图片或视频</span><button id="fileAct" hidden></button></div>
+  <form class="field" onsubmit="sendText(); return false;"><input id="textInput" type="text" aria-label="{{text_hint}}" placeholder="{{text_hint}}" /><button>{{send}}</button></form>
+  <div class="file"><button id="fileBtn" onclick="pickFile()">{{web_send_file}}</button><span id="fileMsg" class="muted" role="status">{{web_files_hint}}</span><button id="fileAct" hidden></button></div>
   <input id="fileInput" type="file" hidden onchange="uploadFile(this.files[0]); this.value='';" />
 
   <script>
     const $ = id => document.getElementById(id);
+    const MESSAGES = __MESSAGES__;
+    const TEXT = { connected: '{{status_connected}}', reconnecting: '{{status_reconnecting}}', canceled: '{{web_upload_canceled}}', percent: '{{web_sent_percent}}', sent: '{{web_sent}}' };
+    // Fills in Android-style placeholders such as %1$s.
+    function fill(text, ...args) { return text.replace(/%(\d)\$[sd]/g, (_, n) => args[n - 1]).replace(/%%/g, '%'); }
+    function describe(o, key) { return o.code in MESSAGES ? MESSAGES[o.code].split('{0}').join(o.argument || '') : o[key]; }
     let ws;
     function connect() {
       ws = new WebSocket(`ws://${location.hostname}:__WS_PORT__`);
-      ws.onopen = () => { $('dot').classList.add('ok'); $('st').textContent = '已连接'; };
-      ws.onclose = () => { $('dot').classList.remove('ok'); $('st').textContent = '正在重连'; setTimeout(connect, 1500); };
+      ws.onopen = () => { $('dot').classList.add('ok'); $('st').textContent = TEXT.connected; };
+      ws.onclose = () => { $('dot').classList.remove('ok'); $('st').textContent = TEXT.reconnecting; setTimeout(connect, 1500); };
       ws.onmessage = e => {
         let m; try { m = JSON.parse(e.data); } catch (err) { return; }
         if (m.type === 'state') $('title').textContent = m.title || 'WebCast TV';
-        if (m.type === 'notice') $('fileMsg').textContent = m.message;
+        if (m.type === 'notice') $('fileMsg').textContent = describe(m, 'message');
       };
     }
     function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
@@ -134,22 +139,22 @@
         if (onProgress) { xhr = x; x.upload.onprogress = onProgress; }
         x.open('POST', path);
         x.setRequestHeader('X-WebCast', '1');
-        x.onload = () => { let r; try { r = JSON.parse(x.responseText); } catch (e) { return reject('电视没有正常响应，请重试'); } r.error ? reject(r.error) : resolve(r); };
-        x.onerror = () => reject('连不上电视，请检查 Wi-Fi');
-        x.onabort = () => reject('已取消传输');
+        x.onload = () => { let r; try { r = JSON.parse(x.responseText); } catch (e) { return reject(MESSAGES.tv_failed); } r.error ? reject(describe(r, 'error')) : resolve(r); };
+        x.onerror = () => reject(MESSAGES.tv_unreachable);
+        x.onabort = () => reject(TEXT.canceled);
         x.send(body || '');
       });
     }
-    const ACTIONS = { apk: ['安装', 'install'], web: ['打开', 'open'], image: ['查看', 'open'], video: ['播放', 'open'] };
+    const ACTIONS = { apk: ['{{install}}', 'install'], web: ['{{open}}', 'open'], image: ['{{view}}', 'open'], video: ['{{play}}', 'open'] };
     async function uploadFile(file) {
       if (!file) return;
       const name = encodeURIComponent(file.name);
       $('fileAct').hidden = true;
       try {
         await post(`/files/check?name=${name}&size=${file.size}`);
-        $('fileBtn').textContent = '取消';
-        const sent = await post(`/files?name=${name}`, file, e => { $('fileMsg').textContent = `${file.name} 已传 ${Math.floor(e.loaded * 100 / e.total)}%`; });
-        $('fileMsg').textContent = `${sent.file.name} 已传到电视`;
+        $('fileBtn').textContent = '{{cancel}}';
+        const sent = await post(`/files?name=${name}`, file, e => { $('fileMsg').textContent = fill(TEXT.percent, file.name, Math.floor(e.loaded * 100 / e.total)); });
+        $('fileMsg').textContent = fill(TEXT.sent, sent.file.name);
         const action = ACTIONS[sent.file.kind];
         if (action) {
           $('fileAct').textContent = action[0];
@@ -158,7 +163,7 @@
         }
       } catch (message) { $('fileMsg').textContent = message; }
       xhr = null;
-      $('fileBtn').textContent = '传文件';
+      $('fileBtn').textContent = '{{web_send_file}}';
     }
     connect();
   </script>

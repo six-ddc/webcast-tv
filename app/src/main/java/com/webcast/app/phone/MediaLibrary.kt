@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.MediaStore
 import android.text.format.DateUtils
 import androidx.core.content.ContextCompat
+import com.webcast.app.R
 
 data class AlbumItem(
     val uri: Uri,
@@ -97,19 +98,19 @@ object MediaLibrary {
                     type = cursor.getString(3) ?: if (isVideo) "video/mp4" else "image/jpeg",
                     size = cursor.getLong(4),
                     durationMs = cursor.getLong(5),
-                    folder = cursor.getString(6) ?: "其他"
+                    folder = cursor.getString(6) ?: context.getString(R.string.folder_other)
                 )
             }
         }
         return items
     }
 
-    fun folders(items: List<AlbumItem>): List<AlbumFolder> {
-        val result = mutableListOf(AlbumFolder("全部", items))
+    fun folders(context: Context, items: List<AlbumItem>): List<AlbumFolder> {
+        val result = mutableListOf(AlbumFolder(context.getString(R.string.folder_all), items))
         val videos = items.filter { it.isVideo }
-        if (videos.isNotEmpty()) result += AlbumFolder("视频", videos)
+        if (videos.isNotEmpty()) result += AlbumFolder(context.getString(R.string.folder_videos), videos)
         items.groupBy { it.folder }
-            .map { (name, list) -> AlbumFolder(localName(name), list) }
+            .map { (name, list) -> AlbumFolder(localName(context, name), list) }
             .sortedByDescending { it.items.size }
             .let { result += it }
         return result
@@ -121,14 +122,14 @@ object MediaLibrary {
         return AlbumItem(uri, info.name, FileInfo.typeOf(context, uri, info.name), info.size, 0L, "")
     }
 
-    private fun localName(folder: String) = when (folder.lowercase()) {
-        "camera" -> "相机"
-        "screenshots", "screenshot" -> "截图"
-        "weixin", "wechat" -> "微信"
-        "download", "downloads" -> "下载"
-        "pictures" -> "图片"
-        "movies" -> "影片"
-        "screenrecorder", "screen recordings", "screenrecordings" -> "录屏"
+    private fun localName(context: Context, folder: String) = when (folder.lowercase()) {
+        "camera" -> context.getString(R.string.folder_camera)
+        "screenshots", "screenshot" -> context.getString(R.string.folder_screenshots)
+        "weixin", "wechat" -> context.getString(R.string.folder_wechat)
+        "download", "downloads" -> context.getString(R.string.folder_downloads)
+        "pictures" -> context.getString(R.string.folder_pictures)
+        "movies" -> context.getString(R.string.folder_movies)
+        "screenrecorder", "screen recordings", "screenrecordings" -> context.getString(R.string.folder_recordings)
         else -> folder
     }
 }

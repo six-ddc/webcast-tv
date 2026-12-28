@@ -41,20 +41,20 @@
                     android:layout_marginStart="22dp"
                     android:layout_marginBottom="22dp"
                     android:lineSpacingExtra="7dp"
-                    android:text="滑动移动指针\n轻点是左键\n按住再滑可以拖拽" />
+                    android:text="@string/trackpad_help" />
 
                 <com.webcast.app.phone.TrackpadView
                     android:id="@+id/trackpadView"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:contentDescription="触控板" />
+                    android:contentDescription="@string/trackpad" />
             </FrameLayout>
 
             <com.webcast.app.phone.ScrollStripView
                 android:id="@+id/scrollStrip"
                 android:layout_width="60dp"
                 android:layout_height="match_parent"
-                android:contentDescription="上下滑动来滚动网页" />
+                android:contentDescription="@string/scroll_description" />
         </LinearLayout>
 
         <LinearLayout
@@ -70,7 +70,7 @@
                 android:layout_width="0dp"
                 android:layout_height="60dp"
                 android:layout_weight="1"
-                android:text="左键"
+                android:text="@string/mouse_left"
                 android:background="@drawable/bg_mouse_left" />
 
             <TextView
@@ -80,7 +80,7 @@
                 android:layout_height="60dp"
                 android:layout_weight="1"
                 android:layout_marginStart="3dp"
-                android:text="右键"
+                android:text="@string/mouse_right"
                 android:background="@drawable/bg_mouse_right" />
         </LinearLayout>
     </LinearLayout>
@@ -103,7 +103,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:src="@drawable/ic_back"
-                android:contentDescription="返回"
+                android:contentDescription="@string/back_up"
                 android:layout_marginStart="-11dp" />
 
             <TextView
@@ -111,7 +111,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="触控板" />
+                android:text="@string/trackpad" />
         </LinearLayout>
 
         <Space
@@ -134,7 +134,7 @@
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:src="@drawable/ic_back"
-                android:contentDescription="左"
+                android:contentDescription="@string/key_left"
                 android:background="@drawable/bg_flat_key"
                 android:layout_weight="1" />
 
@@ -144,7 +144,7 @@
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:src="@drawable/ic_up"
-                android:contentDescription="上"
+                android:contentDescription="@string/key_up"
                 android:background="@drawable/bg_flat_key"
                 android:layout_weight="1"
                 android:layout_marginStart="2dp" />
@@ -155,7 +155,7 @@
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:src="@drawable/ic_down"
-                android:contentDescription="下"
+                android:contentDescription="@string/key_down"
                 android:background="@drawable/bg_flat_key"
                 android:layout_weight="1"
                 android:layout_marginStart="2dp" />
@@ -166,7 +166,7 @@
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:src="@drawable/ic_fwd"
-                android:contentDescription="右"
+                android:contentDescription="@string/key_right"
                 android:background="@drawable/bg_flat_key"
                 android:layout_weight="1"
                 android:layout_marginStart="2dp" />
@@ -176,7 +176,7 @@
                 style="@style/Button.Flat"
                 android:layout_width="0dp"
                 android:layout_height="48dp"
-                android:text="空格"
+                android:text="@string/key_space"
                 android:layout_weight="1"
                 android:layout_marginStart="2dp" />
 
@@ -185,7 +185,7 @@
                 style="@style/Button.Flat"
                 android:layout_width="0dp"
                 android:layout_height="48dp"
-                android:text="退格"
+                android:text="@string/key_backspace"
                 android:layout_weight="1"
                 android:layout_marginStart="2dp" />
 
@@ -219,7 +219,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="给电视输入文字"
+                    android:hint="@string/text_hint"
                     android:inputType="text"
                     android:imeOptions="actionSend|flagNoExtractUi" />
 
@@ -229,7 +229,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="42dp"
                     android:minHeight="0dp"
-                    android:text="发送" />
+                    android:text="@string/send" />
             </LinearLayout>
         </FrameLayout>
     </LinearLayout>

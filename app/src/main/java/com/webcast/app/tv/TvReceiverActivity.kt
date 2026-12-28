@@ -23,6 +23,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import com.webcast.app.R
 import com.webcast.app.core.AppConfig
+import com.webcast.app.core.AppMessage
 import com.webcast.app.core.NetworkUtils
 import com.webcast.app.core.padForSystemBars
 import com.webcast.app.databinding.ActivityTvReceiverBinding
@@ -93,13 +94,13 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
         apkInstaller = ApkInstaller(
             activity = this,
             store = fileStore,
-            onStatus = { message -> server.broadcast(JSONObject().put("type", "notice").put("message", message)) },
+            onStatus = { message, argument -> sendNotice(message, argument) },
             onFilesChanged = { onFilesChanged() }
         )
 
         server = RemoteControlServer(
             context = this,
-            fileRoutes = FileRoutes(fileStore, this),
+            fileRoutes = FileRoutes(this, fileStore, this),
             onCommand = { client, cmd -> runOnUiThread { handleRemoteCommand(client, cmd) } },
             onClientCountChanged = { count ->
                 runOnUiThread {
@@ -203,9 +204,9 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
                 }
                 lastBackPressMs = now
                 val tip = if (isTouchDevice) {
-                    "再按一次返回键退出，或点“切回手机端”"
+                    R.string.exit_again_touch
                 } else {
-                    "再按一次返回键退出"
+                    R.string.exit_again
                 }
                 Toast.makeText(this@TvReceiverActivity, tip, Toast.LENGTH_SHORT).show()
             }
@@ -301,6 +302,10 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
         binding.tvWaitHint.setText(if (connected) R.string.tv_connected_hint else R.string.tv_wait_hint)
     }
 
+    private fun sendNotice(message: AppMessage, argument: String) {
+        server.broadcast(message.writeTo(JSONObject().put("type", "notice"), this, "message", argument))
+    }
+
     private fun showNotice(text: String) {
         binding.tvNotice.text = text
         binding.tvNotice.visibility = View.VISIBLE
@@ -309,22 +314,22 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
     }
 
     override fun openFile(file: File) {
-        if (!inForeground) throw UserError("先在电视上打开 WebCast TV")
+        if (!inForeground) throw UserError(AppMessage.OPEN_TV_APP)
         val url = when (kindOf(file.name)) {
             Kind.WEB -> LOCAL_PAGE_PREFIX + Uri.encode(file.name)
             Kind.IMAGE, Kind.VIDEO -> viewerPrefix + Uri.encode(file.name)
-            else -> throw UserError("电视打不开这种文件")
+            else -> throw UserError(AppMessage.CANNOT_OPEN)
         }
         runOnUiThread { openUrl(url) }
     }
 
     override fun installFile(file: File) {
-        if (!inForeground) throw UserError("先在电视上打开 WebCast TV")
+        if (!inForeground) throw UserError(AppMessage.OPEN_TV_APP)
         apkInstaller.install(file)
     }
 
     override fun checkInstall() {
-        if (!inForeground) throw UserError("先在电视上打开 WebCast TV")
+        if (!inForeground) throw UserError(AppMessage.OPEN_TV_APP)
         apkInstaller.checkPermission()
     }
 
@@ -334,8 +339,7 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
     }
 
     override fun onPlaybackFailed(name: String) {
-        val message = JSONObject().put("type", "notice").put("message", "电视放不了“$name”，格式可能不支持")
-        server.broadcast(message)
+        sendNotice(AppMessage.PLAYBACK_FAILED, name)
     }
 
     private fun showAlbum(client: Any, cmd: JSONObject) {
@@ -361,12 +365,12 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
     }
 
     override fun onFileReceived(file: File) {
-        val action = when (kindOf(file.name)) {
-            Kind.APK -> "，在手机上点“安装”"
-            Kind.WEB, Kind.IMAGE, Kind.VIDEO -> "，在手机上点一下就能打开"
-            Kind.OTHER -> ""
+        val text = when (kindOf(file.name)) {
+            Kind.APK -> R.string.received_apk
+            Kind.WEB, Kind.IMAGE, Kind.VIDEO -> R.string.received_openable
+            Kind.OTHER -> R.string.received_file
         }
-        runOnUiThread { if (!isDestroyed) showNotice("收到 ${file.name}$action") }
+        runOnUiThread { if (!isDestroyed) showNotice(getString(text, file.name)) }
     }
 
     override fun onFilesChanged() {
@@ -451,7 +455,7 @@ class TvReceiverActivity : AppCompatActivity(), FileRoutes.Actions {
                 if (currentUrl.isNotEmpty()) binding.webView.reload()
                 Toast.makeText(
                     this,
-                    if (isDesktopMode) "已换成桌面版网页" else "已换成手机版网页",
+                    if (isDesktopMode) R.string.now_desktop_page else R.string.now_mobile_page,
                     Toast.LENGTH_SHORT
                 ).show()
             }

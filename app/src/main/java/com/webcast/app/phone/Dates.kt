@@ -1,27 +1,31 @@
 package com.webcast.app.phone
 
-import java.text.SimpleDateFormat
+import android.content.Context
+import android.text.format.DateFormat
+import android.text.format.DateUtils
+import com.webcast.app.R
 import java.util.Calendar
 import java.util.Date
-import java.util.Locale
 
+/** Dates and times in the device's language and format. */
 object Dates {
-    fun time(millis: Long): String = SimpleDateFormat("HH:mm", Locale.CHINA).format(Date(millis))
+    fun time(context: Context, millis: Long): String = DateFormat.getTimeFormat(context).format(Date(millis))
 
-    /** "今天", "昨天" or a date. */
-    fun day(millis: Long): String = when (val days = daysAgo(millis)) {
-        0 -> "今天"
-        1 -> "昨天"
-        else -> SimpleDateFormat(if (days < 300) "M 月 d 日" else "yyyy 年 M 月 d 日", Locale.CHINA).format(Date(millis))
+    fun isToday(millis: Long): Boolean = daysAgo(millis) == 0
+
+    fun day(context: Context, millis: Long): String = when (daysAgo(millis)) {
+        0 -> context.getString(R.string.today)
+        1 -> context.getString(R.string.yesterday)
+        else -> DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE)
     }
 
-    fun relative(millis: Long): String {
-        val minutes = (System.currentTimeMillis() - millis) / 60_000
+    fun relative(context: Context, millis: Long): String {
+        val minutes = ((System.currentTimeMillis() - millis) / 60_000).toInt()
         return when {
-            minutes < 1 -> "刚刚"
-            minutes < 60 -> "$minutes 分钟前"
-            daysAgo(millis) == 0 -> "今天 ${time(millis)}"
-            else -> day(millis)
+            minutes < 1 -> context.getString(R.string.just_now)
+            minutes < 60 -> context.resources.getQuantityString(R.plurals.minutes_ago, minutes, minutes)
+            isToday(millis) -> context.getString(R.string.today_at, time(context, millis))
+            else -> day(context, millis)
         }
     }
 

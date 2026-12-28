@@ -1,8 +1,10 @@
 package com.webcast.app.tv
 
+import android.content.Context
 import android.net.Uri
 import android.text.TextUtils
 import android.util.Log
+import com.webcast.app.core.AppMessage
 import com.webcast.app.core.HttpExchange
 import org.json.JSONArray
 import org.json.JSONObject
@@ -11,6 +13,7 @@ import java.io.InputStream
 
 /** HTTP endpoints for sending, listing and using files on the TV. */
 class FileRoutes(
+    private val context: Context,
     private val store: FileStore,
     private val actions: Actions
 ) {
@@ -52,7 +55,7 @@ class FileRoutes(
     private fun run(http: HttpExchange, path: String): JSONObject = try {
         when {
             http.method == "GET" && path == "/files" -> describe()
-            http.method != "POST" -> throw UserError("不支持这个操作")
+            http.method != "POST" -> throw UserError(AppMessage.UNSUPPORTED_ACTION)
             path == "/files" -> {
                 val file = store.receive(http.query("name"), http.contentLength, http.body)
                 actions.onFileReceived(file)
@@ -73,24 +76,24 @@ class FileRoutes(
                 ok()
             }
             else -> {
-                val file = store.find(http.query("name")) ?: throw UserError("电视上没有这个文件了")
+                val file = store.find(http.query("name")) ?: throw UserError(AppMessage.FILE_GONE)
                 when (path) {
                     "/files/open" -> actions.openFile(file)
                     "/files/install" -> actions.installFile(file)
                     "/files/delete" -> {
-                        if (!file.delete()) throw UserError("删除失败，请重试")
+                        if (!file.delete()) throw UserError(AppMessage.DELETE_FAILED)
                         actions.onFilesChanged()
                     }
-                    else -> throw UserError("不支持这个操作")
+                    else -> throw UserError(AppMessage.UNSUPPORTED_ACTION)
                 }
                 ok()
             }
         }
     } catch (e: UserError) {
-        JSONObject().put("error", e.message).put("missing", e.missingBytes)
+        e.reason.writeTo(JSONObject(), context, "error", e.argument).put("missing", e.missingBytes)
     } catch (e: Exception) {
         Log.e("FileRoutes", "Request failed: $path", e)
-        JSONObject().put("error", "电视处理失败，请重试")
+        AppMessage.TV_FAILED.writeTo(JSONObject(), context, "error")
     }
 
     private fun ok() = JSONObject().put("ok", true)

@@ -15,7 +15,8 @@ object AlbumSession {
 
     interface Listener {
         fun onAlbumChanged()
-        fun onAlbumError(message: String)
+        /** The TV could not show an item. */
+        fun onAlbumError(itemName: String)
     }
 
     private const val PHOTO_MS = 5000L
@@ -114,7 +115,7 @@ object AlbumSession {
         )
         listener?.onAlbumChanged()
         if (error) {
-            listener?.onAlbumError("电视放不了“${current?.name}”，格式可能不支持")
+            listener?.onAlbumError(current?.name.orEmpty())
         }
         if (autoAdvance && (error || status.optBoolean("ended"))) {
             mainHandler.removeCallbacks(nextPage)

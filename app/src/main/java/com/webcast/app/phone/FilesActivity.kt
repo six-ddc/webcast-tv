@@ -38,7 +38,7 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
         binding.btnUp.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         binding.btnSendFile.setOnClickListener {
             // File managers often mislabel APKs, so every type stays selectable.
-            if (wsClient.isConnected) picker.launch(arrayOf("*/*")) else toast("还没连接电视")
+            if (wsClient.isConnected) picker.launch(arrayOf("*/*")) else toast(R.string.no_tv)
         }
         binding.btnCancelUpload.setOnClickListener { FileUploader.cancelCurrent() }
         binding.btnFreeSpace.setOnClickListener { deleteSelectedAndRetry() }
@@ -55,8 +55,8 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
         super.onStop()
     }
 
-    override fun onConnectionChanged(connected: Boolean, label: String) {
-        if (connected) refresh() else showMessage("还没连接电视")
+    override fun onConnectionChanged(connected: Boolean, label: Int) {
+        if (connected) refresh() else showMessage(getString(R.string.no_tv))
     }
 
     override fun onFilesChanged() = refresh()
@@ -64,19 +64,24 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
     override fun onUploadProgress(progress: FileUploader.Progress?) {
         binding.uploadGroup.visibility = if (progress != null) View.VISIBLE else View.GONE
         if (progress == null) return
-        val waiting = if (progress.waiting > 0) "，还有 ${progress.waiting} 个在排队" else ""
-        binding.tvUploadName.text = progress.name
-        binding.tvUploadDetail.text = if (progress.bytesPerSecond > 0) {
-            "已传 ${progress.percent}%，每秒 ${size(progress.bytesPerSecond)}$waiting"
+        val status = if (progress.bytesPerSecond > 0) {
+            getString(R.string.upload_progress, progress.percent, size(progress.bytesPerSecond))
         } else {
-            "准备传输$waiting"
+            getString(R.string.upload_preparing)
+        }
+        binding.tvUploadName.text = progress.name
+        binding.tvUploadDetail.text = if (progress.waiting > 0) {
+            val waiting = resources.getQuantityString(R.plurals.files_waiting, progress.waiting, progress.waiting)
+            getString(R.string.upload_waiting, status, waiting)
+        } else {
+            status
         }
         binding.uploadProgress.progress = progress.percent
     }
 
     override fun onUploadFailed(item: FileUploader.Item, error: TvError) {
         if (error.missingBytes <= 0) {
-            toast("${item.name}：${error.message}")
+            toast(getString(R.string.file_error, item.name, textOf(error)))
             return
         }
         blockedItem = item
@@ -87,7 +92,10 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
     }
 
     override fun onSentFileOpened(name: String, error: TvError?) {
-        toast(if (error == null) "已在电视上打开" else "${name}：${error.message}")
+        toast(
+            if (error == null) getString(R.string.opened_on_tv)
+            else getString(R.string.file_error, name, textOf(error))
+        )
     }
 
     private fun refresh() {
@@ -97,7 +105,7 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
                 storage = it
                 selected.retainAll(it.files.map { file -> file.name }.toSet())
                 show(it)
-            }.onFailure { showMessage(it.message.orEmpty()) }
+            }.onFailure { showMessage(textOf(it)) }
         }
     }
 
@@ -111,8 +119,12 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
     private fun show(value: TvStorage) {
         binding.spaceGroup.visibility = View.VISIBLE
         binding.tvFree.text = size(value.free)
-        binding.tvTotal.text = "可用，共 ${size(value.total)}"
-        binding.tvShared.text = if (value.files.isEmpty()) "还没传过文件" else "传来的文件占 ${size(value.shared)}"
+        binding.tvTotal.text = getString(R.string.space_total, size(value.total))
+        binding.tvShared.text = if (value.files.isEmpty()) {
+            getString(R.string.no_files_sent)
+        } else {
+            getString(R.string.space_shared, size(value.shared))
+        }
         val total = value.total.coerceAtLeast(1L).toFloat()
         val shared = value.shared / total
         val free = value.free / total
@@ -121,7 +133,7 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
         setWeight(binding.barOther, (1f - shared - free).coerceAtLeast(0f))
         binding.barShared.setBackgroundResource(if (blockedItem != null) R.color.danger else R.color.accent)
 
-        binding.tvEmpty.text = "点“传文件”，把安装包、网页、图片或视频发到电视。"
+        binding.tvEmpty.setText(R.string.files_empty)
         binding.tvEmpty.visibility = if (value.files.isEmpty() && blockedItem == null) View.VISIBLE else View.GONE
         binding.fileList.removeAllViews()
         value.files.forEachIndexed { index, file ->
@@ -134,7 +146,7 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
     private fun addRow(file: TvFile) {
         val row = ItemFileBinding.inflate(layoutInflater, binding.fileList, true)
         row.tvName.text = file.name
-        row.tvDetail.text = "${size(file.size)}，${Dates.relative(file.modifiedAt)}"
+        row.tvDetail.text = getString(R.string.file_detail, size(file.size), Dates.relative(this, file.modifiedAt))
         row.ivKind.setImageResource(
             when (file.kind) {
                 "apk" -> R.drawable.ic_app
@@ -147,7 +159,7 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
         if (blockedItem != null) {
             row.checkBox.visibility = View.VISIBLE
             row.checkBox.isChecked = file.name in selected
-            row.checkBox.contentDescription = "选中 ${file.name}"
+            row.checkBox.contentDescription = getString(R.string.select_file, file.name)
             row.checkBox.setOnCheckedChangeListener { _, checked ->
                 if (checked) selected.add(file.name) else selected.remove(file.name)
                 showFreeButton()
@@ -159,18 +171,18 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
             return
         }
         val action = when (file.kind) {
-            "apk" -> "安装"
-            "web" -> "打开"
-            "image" -> "查看"
-            "video" -> "播放"
+            "apk" -> R.string.install
+            "web" -> R.string.open
+            "image" -> R.string.view
+            "video" -> R.string.play
             else -> null
         }
-        row.btnAction.text = action
+        action?.let { row.btnAction.setText(it) }
         row.btnAction.visibility = if (action != null) View.VISIBLE else View.GONE
         row.btnAction.setOnClickListener { if (file.kind == "apk") install(file) else open(file) }
         row.btnMore.setOnClickListener { anchor ->
             PopupMenu(this, anchor).apply {
-                menu.add("删除")
+                menu.add(R.string.delete)
                 setOnMenuItemClickListener {
                     confirmDelete(file)
                     true
@@ -190,24 +202,24 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
         TvApi.open(file.name) { result ->
             result.onSuccess {
                 HistoryStore.get(this).add(HistoryStore.fileUrl(file.name), file.name)
-                toast("已在电视上打开")
-            }.onFailure { toast(it.message.orEmpty()) }
+                toast(R.string.opened_on_tv)
+            }.onFailure { toast(textOf(it)) }
         }
     }
 
     private fun install(file: TvFile) {
-        toast("正在准备安装")
-        TvApi.install(file.name) { result -> result.onFailure { toast(it.message.orEmpty()) } }
+        toast(R.string.install_preparing)
+        TvApi.install(file.name) { result -> result.onFailure { toast(textOf(it)) } }
     }
 
     private fun confirmDelete(file: TvFile) {
         MaterialAlertDialogBuilder(this)
-            .setTitle("删除“${file.name}”？")
-            .setMessage("会从电视上删除，手机里的原文件不受影响。")
-            .setPositiveButton("删除") { _, _ ->
-                TvApi.delete(listOf(file.name)) { result -> result.onFailure { toast(it.message.orEmpty()) } }
+            .setTitle(getString(R.string.delete_file_title, file.name))
+            .setMessage(R.string.delete_file_message)
+            .setPositiveButton(R.string.delete) { _, _ ->
+                TvApi.delete(listOf(file.name)) { result -> result.onFailure { toast(textOf(it)) } }
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -217,14 +229,15 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
         binding.shortGroup.visibility = View.VISIBLE
         binding.shortActions.visibility = View.VISIBLE
         binding.btnSendFile.visibility = View.GONE
-        binding.tvShortTitle.text = "空间不够，还差 ${size(missingBytes)}"
-        val installNote = if (item.name.endsWith(".apk", ignoreCase = true)) "，安装时还要再占一份空间" else ""
-        val advice = if (storage?.files?.isEmpty() == true) {
-            "电视上没有传来的文件可删，请在电视设置里清理空间。"
-        } else {
-            "先删掉一些文件，就能接着传。"
-        }
-        binding.tvShortDetail.text = "“${item.name}”有 ${size(item.size)}$installNote。$advice"
+        binding.tvShortTitle.text = getString(R.string.space_short_title, size(missingBytes))
+        val isApk = item.name.endsWith(".apk", ignoreCase = true)
+        val problem = getString(
+            if (isApk) R.string.space_short_apk else R.string.space_short_file, item.name, size(item.size)
+        )
+        val advice = getString(
+            if (storage?.files?.isEmpty() == true) R.string.space_short_no_files else R.string.space_short_advice
+        )
+        binding.tvShortDetail.text = getString(R.string.space_short_join, problem, advice)
         showFreeButton()
     }
 
@@ -234,9 +247,9 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
         binding.btnFreeSpace.isEnabled = enough
         binding.btnFreeSpace.alpha = if (enough) 1f else 0.45f
         binding.btnFreeSpace.text = when {
-            enough -> "删除 ${selected.size} 个并继续传"
-            freed > 0 -> "还差 ${size(missingBytes - freed)}"
-            else -> "选择要删除的文件"
+            enough -> resources.getQuantityString(R.plurals.delete_and_send, selected.size, selected.size)
+            freed > 0 -> getString(R.string.space_still_short, size(missingBytes - freed))
+            else -> getString(R.string.select_files_to_delete)
         }
     }
 
@@ -248,7 +261,7 @@ class FilesActivity : RemoteActivity(), FileUploader.Listener {
                 leaveSpaceHelp()
                 FileUploader.retry(this, item)
             }.onFailure {
-                toast(it.message.orEmpty())
+                toast(textOf(it))
                 refresh()
             }
         }

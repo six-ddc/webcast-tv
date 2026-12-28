@@ -4,13 +4,14 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
+import com.webcast.app.R
 
 /** Name and size of a file from another app. [size] is -1 if unknown. */
 data class FileInfo(val name: String, val size: Long) {
 
     companion object {
         fun read(context: Context, uri: Uri): FileInfo {
-            var name = "文件"
+            var name = context.getString(R.string.default_file_name)
             var size = -1L
             try {
                 context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->

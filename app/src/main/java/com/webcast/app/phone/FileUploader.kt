@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import com.webcast.app.core.AppMessage
 import okhttp3.Call
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
@@ -91,7 +92,7 @@ object FileUploader {
         publish(Progress(item.name, 0, 0, queue.size))
         thread(name = "FileUploader") {
             val error = try {
-                if (item.size < 0) throw TvError("读不到这个文件的大小，请先把它保存到手机")
+                if (item.size < 0) throw TvError(AppMessage.SIZE_UNKNOWN)
                 checkReadable(context, item)
                 if (item.action == Action.INSTALL) {
                     TvApi.checkInstall(item.size)
@@ -140,7 +141,7 @@ object FileUploader {
         try {
             context.contentResolver.openInputStream(item.uri)?.close() ?: throw IOException("No content")
         } catch (_: Exception) {
-            throw TvError("手机读不到这个文件，请重新选择")
+            throw TvError(AppMessage.FILE_UNREADABLE)
         }
     }
 

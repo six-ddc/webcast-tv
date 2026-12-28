@@ -62,7 +62,7 @@ class PhoneRemoteActivity : RemoteActivity() {
         super.onStart()
         showHistoryHint()
         showPage()
-        binding.tvAlbumHint.text = if (AlbumSession.isActive) "正在投屏" else "照片和视频"
+        binding.tvAlbumHint.text = getString(if (AlbumSession.isActive) R.string.album_active else R.string.album_hint)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -81,7 +81,7 @@ class PhoneRemoteActivity : RemoteActivity() {
         binding.btnSelectTv.setOnClickListener { DeviceSheet(this).show() }
         binding.btnRescan.setOnClickListener {
             RemoteSessionManager.rescan()
-            toast("正在查找电视")
+            toast(R.string.searching_tv)
         }
         binding.btnManualIp.setOnClickListener { DeviceSheet.askForIp(this) }
 
@@ -97,12 +97,12 @@ class PhoneRemoteActivity : RemoteActivity() {
         binding.btnFiles.setOnClickListener { startActivity(Intent(this, FilesActivity::class.java)) }
         binding.btnHistory.setOnClickListener { startActivity(Intent(this, HistoryActivity::class.java)) }
         binding.btnAlbum.setOnClickListener { startActivity(Intent(this, AlbumActivity::class.java)) }
-        binding.tvTrackpadHint.text = "看着电视操作"
+        binding.tvTrackpadHint.setText(R.string.trackpad_hint)
 
         // File managers often mislabel files, so every type stays selectable.
         binding.btnPickFile.setOnClickListener { filePicker.launch(arrayOf("*/*")) }
         binding.etUrl.doAfterTextChanged { text ->
-            binding.btnCastUrl.text = if (text.isNullOrBlank()) "粘贴" else "投屏"
+            binding.btnCastUrl.setText(if (text.isNullOrBlank()) R.string.paste else R.string.cast)
         }
         binding.etUrl.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
@@ -117,9 +117,9 @@ class PhoneRemoteActivity : RemoteActivity() {
         }
     }
 
-    override fun onConnectionChanged(connected: Boolean, label: String) {
-        binding.tvDeviceName.text = wsClient.currentName.ifEmpty { "还没连接电视" }
-        binding.tvConnectionStatus.text = label
+    override fun onConnectionChanged(connected: Boolean, label: Int) {
+        binding.tvDeviceName.text = wsClient.currentName.ifEmpty { getString(R.string.no_tv) }
+        binding.tvConnectionStatus.setText(label)
         binding.statusDot.setBackgroundResource(
             if (connected) R.drawable.dot_status_online else R.drawable.dot_status_searching
         )
@@ -167,11 +167,15 @@ class PhoneRemoteActivity : RemoteActivity() {
         }
         if (hasPage) {
             val state = tvState ?: return
-            binding.tvPageTitle.text = state.optString("title").ifEmpty { "正在打开" }
+            binding.tvPageTitle.text = if (state.optBoolean("album")) {
+                getString(R.string.album)
+            } else {
+                state.optString("title").ifEmpty { getString(R.string.page_loading) }
+            }
             binding.tvPageHost.text =
                 when {
-                    state.optBoolean("album") -> "不会存到电视"
-                    state.optString("file").isNotEmpty() -> "电视文件"
+                    state.optBoolean("album") -> getString(R.string.album_not_saved)
+                    state.optString("file").isNotEmpty() -> getString(R.string.tv_files)
                     else -> HistoryStore.hostOf(url)
                 }
             // Album items are only available while casting, so there is nothing to save.
@@ -179,8 +183,8 @@ class PhoneRemoteActivity : RemoteActivity() {
             binding.btnBack.isEnabled = state.optBoolean("canGoBack")
             binding.btnForward.isEnabled = state.optBoolean("canGoForward")
         } else {
-            binding.tvPageTitle.text = "还没打开网页"
-            binding.tvPageHost.text = "在下面输入网址，或者从电视文件里打开"
+            binding.tvPageTitle.setText(R.string.no_page)
+            binding.tvPageHost.setText(R.string.no_page_hint)
         }
         for (button in listOf(
             binding.btnBack, binding.btnForward, binding.btnReload, binding.btnFavorite, binding.btnMore
@@ -189,21 +193,21 @@ class PhoneRemoteActivity : RemoteActivity() {
         }
         val favorite = history.find(url)?.favorite == true
         binding.btnFavorite.setImageResource(if (favorite) R.drawable.ic_star_filled else R.drawable.ic_star)
-        binding.btnFavorite.contentDescription = if (favorite) "从常用中移除" else "加入常用"
+        binding.btnFavorite.contentDescription = getString(if (favorite) R.string.favorite_remove else R.string.favorite_add)
     }
 
     private fun showHistoryHint() {
-        val today = history.entries.count { Dates.day(it.openedAt) == "今天" }
-        binding.tvHistoryHint.text = if (today > 0) "今天 $today 个" else ""
+        val today = history.entries.count { Dates.isToday(it.openedAt) }
+        binding.tvHistoryHint.text = if (today > 0) resources.getQuantityString(R.plurals.today_count, today, today) else ""
     }
 
     private fun showUrlHint(connected: Boolean) {
         binding.tvUrlHint.visibility = if (connected) View.GONE else View.VISIBLE
         binding.tvUrlHint.text = when {
-            pendingMedia != null -> "连上后会自动投到电视"
-            pendingFiles != null -> "连上后会自动把文件传到电视"
-            pendingUrl != null -> "连上后会自动打开：$pendingUrl"
-            else -> "现在输入的网址，连上后会自动打开"
+            pendingMedia != null -> getString(R.string.pending_media)
+            pendingFiles != null -> getString(R.string.pending_files)
+            pendingUrl != null -> getString(R.string.pending_url, pendingUrl)
+            else -> getString(R.string.pending_default)
         }
     }
 
@@ -211,14 +215,14 @@ class PhoneRemoteActivity : RemoteActivity() {
         TvApi.list { result ->
             if (isDestroyed) return@list
             binding.tvFilesHint.text = result.getOrNull()
-                ?.let { "可用 ${Formatter.formatShortFileSize(this, it.free)}" }.orEmpty()
+                ?.let { getString(R.string.space_free, Formatter.formatShortFileSize(this, it.free)) }.orEmpty()
         }
     }
 
     private fun showMoreMenu(anchor: View) {
         val desktop = tvState?.optBoolean("desktopMode", true) != false
         PopupMenu(this, anchor).apply {
-            menu.add(if (desktop) "换成手机版网页" else "换成桌面版网页").setOnMenuItemClickListener {
+            menu.add(if (desktop) R.string.use_mobile_page else R.string.use_desktop_page).setOnMenuItemClickListener {
                 wsClient.sendNav("toggle_ua")
                 true
             }
@@ -235,7 +239,7 @@ class PhoneRemoteActivity : RemoteActivity() {
         if (url.isEmpty()) return
         val favorite = history.find(url)?.favorite != true
         history.setFavorite(url, binding.tvPageTitle.text.toString(), favorite)
-        toast(if (favorite) "已加入常用" else "已从常用中移除")
+        toast(if (favorite) R.string.favorite_added else R.string.favorite_removed)
         showPage()
     }
 
@@ -243,7 +247,7 @@ class PhoneRemoteActivity : RemoteActivity() {
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         val text = clipboard.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim()
         if (text.isNullOrEmpty()) {
-            toast("还没有复制网址")
+            toast(R.string.clipboard_empty)
             return
         }
         binding.etUrl.setText(extractUrl(text) ?: text)

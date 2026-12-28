@@ -3,6 +3,8 @@ package com.webcast.app.phone
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import androidx.annotation.StringRes
+import com.webcast.app.R
 import com.webcast.app.core.DiscoveredTv
 import com.webcast.app.discovery.LanDiscoveryScanner
 import org.json.JSONObject
@@ -14,10 +16,11 @@ import org.json.JSONObject
 object RemoteSessionManager {
 
     interface UiObserver {
-        fun onConnectionChanged(connected: Boolean, label: String) = Unit
+        /** [label] is a string resource. */
+        fun onConnectionChanged(connected: Boolean, @StringRes label: Int) = Unit
         fun onTvStateUpdated(state: JSONObject) = Unit
         fun onDevicesUpdated(devices: List<DiscoveredTv>) = Unit
-        fun onNotice(message: String) = Unit
+        fun onNotice(notice: JSONObject) = Unit
         fun onFilesChanged() = Unit
     }
 
@@ -29,7 +32,7 @@ object RemoteSessionManager {
     val discoveredTvs = linkedMapOf<String, DiscoveredTv>()
     var isConnected: Boolean = false
         private set
-    var statusLabel: String = "正在查找"
+    var statusLabel: Int = R.string.status_searching
         private set
     var lastTvState: JSONObject? = null
         private set
@@ -63,7 +66,7 @@ object RemoteSessionManager {
         onNotice = { json ->
             mainHandler.post {
                 if (json.optString("type") == "notice") {
-                    observer?.onNotice(json.optString("message"))
+                    observer?.onNotice(json)
                 } else {
                     observer?.onFilesChanged()
                 }

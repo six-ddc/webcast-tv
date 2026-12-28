@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.core.content.pm.PackageInfoCompat
+import com.webcast.app.core.AppMessage
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -25,7 +26,7 @@ import kotlin.concurrent.thread
 class ApkInstaller(
     private val activity: AppCompatActivity,
     private val store: FileStore,
-    private val onStatus: (message: String) -> Unit,
+    private val onStatus: (message: AppMessage, argument: String) -> Unit,
     private val onFilesChanged: () -> Unit
 ) {
     companion object {
@@ -62,7 +63,7 @@ class ApkInstaller(
             !activity.packageManager.canRequestPackageInstalls()
         ) {
             activity.runOnUiThread { openPermissionSettings() }
-            throw UserError("先在电视上允许 WebCast TV 安装应用，再重新安装")
+            throw UserError(AppMessage.INSTALL_PERMISSION)
         }
     }
 
@@ -71,14 +72,14 @@ class ApkInstaller(
 
     /** Installs straight from the network. The APK is never stored in [store]. */
     fun install(name: String, size: Long, input: InputStream) {
-        if (size <= 0) throw UserError("这个文件是空的")
+        if (size <= 0) throw UserError(AppMessage.FILE_EMPTY)
         store.checkBytes(size)
         install(name, size, input, isSaved = false)
     }
 
     private fun install(name: String, size: Long, input: InputStream, isSaved: Boolean) {
         checkPermission()
-        if (!copying.compareAndSet(false, true)) throw UserError("电视正在准备另一个安装")
+        if (!copying.compareAndSet(false, true)) throw UserError(AppMessage.INSTALL_BUSY)
 
         var sessionId = -1
         try {
@@ -98,7 +99,7 @@ class ApkInstaller(
         } catch (e: Exception) {
             Log.e(TAG, "Cannot install $name", e)
             abandon(sessionId)
-            throw UserError("电视无法开始安装，请重试")
+            throw UserError(AppMessage.INSTALL_NOT_STARTED)
         } finally {
             copying.set(false)
         }
@@ -109,7 +110,7 @@ class ApkInstaller(
         var remaining = size
         while (remaining > 0) {
             val count = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
-            if (count < 0) throw UserError("传输中断，请重试")
+            if (count < 0) throw UserError(AppMessage.INTERRUPTED)
             out.write(buffer, 0, count)
             remaining -= count
         }
@@ -134,11 +135,11 @@ class ApkInstaller(
             val confirm = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
             try {
                 activity.startActivity(confirm ?: throw ActivityNotFoundException())
-                onStatus("请用电视遥控器确认安装")
+                onStatus(AppMessage.INSTALL_CONFIRM, "")
             } catch (e: Exception) {
                 Log.e(TAG, "Cannot show the install screen", e)
                 abandon(intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1))
-                onStatus("电视打不开安装界面")
+                onStatus(AppMessage.INSTALL_NO_SCREEN, "")
             }
             return
         }
@@ -147,18 +148,17 @@ class ApkInstaller(
             store.delete(name)
             onFilesChanged()
         }
-        onStatus(
-            when (status) {
-                PackageInstaller.STATUS_SUCCESS -> "已安装 $name"
-                PackageInstaller.STATUS_FAILURE_ABORTED -> "电视上取消了安装"
-                PackageInstaller.STATUS_FAILURE_BLOCKED -> "电视系统不允许安装这个应用"
-                PackageInstaller.STATUS_FAILURE_CONFLICT -> "和电视上已有的版本冲突，先卸载旧版再安装"
-                PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "这个应用不支持这台电视"
-                PackageInstaller.STATUS_FAILURE_INVALID -> "安装包已损坏，请重新传一次"
-                PackageInstaller.STATUS_FAILURE_STORAGE -> "电视空间不够，先删掉一些文件"
-                else -> "安装失败：${detail ?: "未知原因"}"
-            }
-        )
+        val message = when (status) {
+            PackageInstaller.STATUS_SUCCESS -> AppMessage.INSTALLED
+            PackageInstaller.STATUS_FAILURE_ABORTED -> AppMessage.INSTALL_CANCELED
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> AppMessage.INSTALL_BLOCKED
+            PackageInstaller.STATUS_FAILURE_CONFLICT -> AppMessage.INSTALL_CONFLICT
+            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> AppMessage.INSTALL_INCOMPATIBLE
+            PackageInstaller.STATUS_FAILURE_INVALID -> AppMessage.INSTALL_INVALID
+            PackageInstaller.STATUS_FAILURE_STORAGE -> AppMessage.INSTALL_NO_SPACE
+            else -> AppMessage.INSTALL_FAILED
+        }
+        onStatus(message, if (message == AppMessage.INSTALLED) name else detail ?: status.toString())
     }
 
     private fun openPermissionSettings() {

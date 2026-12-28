@@ -43,6 +43,8 @@ class HttpExchange(socket: Socket) {
 
     val contentLength: Long get() = headers["content-length"]?.toLongOrNull() ?: 0L
 
+    fun header(name: String): String? = headers[name]
+
     fun query(name: String): String = uri.getQueryParameter(name).orEmpty()
 
     fun respondHtml(html: String) = respond("200 OK", "text/html; charset=utf-8", html)

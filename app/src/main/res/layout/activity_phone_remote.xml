@@ -45,7 +45,7 @@
                     android:layout_marginStart="8dp"
                     android:textSize="17sp"
                     android:textStyle="bold"
-                    android:text="还没连接电视"
+                    android:text="@string/no_tv"
                     android:maxWidth="220dp" />
 
                 <ImageView
@@ -66,7 +66,7 @@
                     style="@style/Text.Muted"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="正在查找" />
+                    android:text="@string/status_searching" />
             </LinearLayout>
         </LinearLayout>
 
@@ -91,7 +91,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="fitCenter"
-                android:contentDescription="电视上最近的画面"
+                android:contentDescription="@string/last_screen"
                 android:visibility="gone" />
         </com.webcast.app.phone.RatioFrameLayout>
 
@@ -116,7 +116,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:text="还没打开网页" />
+                    android:text="@string/no_page" />
 
                 <TextView
                     android:id="@+id/tvPageHost"
@@ -126,7 +126,7 @@
                     android:layout_marginTop="4dp"
                     android:maxLines="1"
                     android:ellipsize="end"
-                    android:text="在下面输入网址，或者从电视文件里打开" />
+                    android:text="@string/no_page_hint" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -143,7 +143,7 @@
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:src="@drawable/ic_back"
-                        android:contentDescription="后退" />
+                        android:contentDescription="@string/nav_back" />
 
                     <Space
                         android:layout_width="0dp"
@@ -156,7 +156,7 @@
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:src="@drawable/ic_fwd"
-                        android:contentDescription="前进" />
+                        android:contentDescription="@string/nav_forward" />
 
                     <Space
                         android:layout_width="0dp"
@@ -169,7 +169,7 @@
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:src="@drawable/ic_reload"
-                        android:contentDescription="刷新" />
+                        android:contentDescription="@string/nav_reload" />
 
                     <Space
                         android:layout_width="0dp"
@@ -182,7 +182,7 @@
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:src="@drawable/ic_star"
-                        android:contentDescription="加入常用" />
+                        android:contentDescription="@string/favorite_add" />
 
                     <Space
                         android:layout_width="0dp"
@@ -195,7 +195,7 @@
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:src="@drawable/ic_more"
-                        android:contentDescription="更多操作" />
+                        android:contentDescription="@string/more_actions" />
                 </LinearLayout>
 
                 <TextView
@@ -204,7 +204,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="看着画面操作" />
+                    android:text="@string/live_view" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -234,7 +234,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="14dp"
-                            android:text="触控板" />
+                            android:text="@string/trackpad" />
 
                         <TextView
                             android:id="@+id/tvTrackpadHint"
@@ -283,7 +283,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="14dp"
-                            android:text="相册投屏" />
+                            android:text="@string/album" />
 
                         <TextView
                             android:id="@+id/tvAlbumHint"
@@ -332,7 +332,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="14dp"
-                            android:text="电视文件" />
+                            android:text="@string/tv_files" />
 
                         <TextView
                             android:id="@+id/tvFilesHint"
@@ -381,7 +381,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="14dp"
-                            android:text="打开记录" />
+                            android:text="@string/history" />
 
                         <TextView
                             android:id="@+id/tvHistoryHint"
@@ -416,14 +416,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
-                    android:text="在电视上打开 WebCast TV" />
+                    android:text="@string/offline_title" />
 
                 <TextView
                     style="@style/Text.Body"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="手机和电视连同一个 Wi-Fi，就会自动连上。" />
+                    android:text="@string/offline_hint" />
 
                 <TextView
                     android:id="@+id/btnRescan"
@@ -431,7 +431,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
-                    android:text="重新查找" />
+                    android:text="@string/search_again" />
 
                 <TextView
                     android:id="@+id/btnManualIp"
@@ -439,7 +439,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="输入电视的 IP 地址" />
+                    android:text="@string/enter_tv_ip" />
             </LinearLayout>
 
             <Space
@@ -454,7 +454,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
-                android:text="现在输入的网址，连上后会自动打开" />
+                android:text="@string/pending_default" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -481,7 +481,7 @@
                     android:layout_width="44dp"
                     android:layout_height="44dp"
                     android:src="@drawable/ic_file"
-                    android:contentDescription="选文件，传到电视打开"
+                    android:contentDescription="@string/pick_file"
                     android:layout_marginEnd="4dp" />
 
                 <TextView
@@ -490,7 +490,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="42dp"
                     android:minHeight="0dp"
-                    android:text="粘贴" />
+                    android:text="@string/paste" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

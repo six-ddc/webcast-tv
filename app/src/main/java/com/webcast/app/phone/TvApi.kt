@@ -1,8 +1,10 @@
 package com.webcast.app.phone
 
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import com.webcast.app.core.AppConfig
+import com.webcast.app.core.AppMessage
 import okhttp3.Call
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
@@ -14,8 +16,22 @@ import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-/** An error whose message can be shown as is. */
-class TvError(message: String, val missingBytes: Long = 0L) : Exception(message)
+/** A failure that can be shown to the person. */
+class TvError private constructor(
+    val missingBytes: Long,
+    private val describe: (Context) -> String
+) : Exception() {
+
+    constructor(message: AppMessage) : this(0L, { message.text(it) })
+
+    /** An error reported by the TV. */
+    constructor(response: JSONObject) : this(
+        response.optLong("missing"),
+        { AppMessage.read(it, response, "error") }
+    )
+
+    fun text(context: Context): String = describe(context)
+}
 
 data class TvFile(val name: String, val size: Long, val kind: String, val modifiedAt: Long)
 
@@ -108,7 +124,7 @@ object TvApi {
 
     private fun url(vararg path: String): HttpUrl {
         val host = RemoteSessionManager.wsClient.currentEndpoint?.substringBeforeLast(":")
-            ?: throw TvError("还没连接电视")
+            ?: throw TvError(AppMessage.NOT_CONNECTED)
         return HttpUrl.Builder().scheme("http").host(host).port(AppConfig.HTTP_PORT)
             .apply { path.forEach { addPathSegment(it) } }
             .build()
@@ -118,10 +134,9 @@ object TvApi {
         val call = client.newCall(request)
         onCall(call)
         call.execute().use { response ->
-            if (response.code == 404) throw TvError("电视上的 WebCast TV 版本太旧，请先更新")
+            if (response.code == 404) throw TvError(AppMessage.TV_OUTDATED)
             val json = JSONObject(response.body?.string().orEmpty())
-            val error = json.optString("error")
-            if (error.isNotEmpty()) throw TvError(error, json.optLong("missing"))
+            if (json.has("error")) throw TvError(json)
             return json
         }
     }
@@ -135,7 +150,7 @@ object TvApi {
 
     fun readable(error: Throwable): TvError = when (error) {
         is TvError -> error
-        is IOException -> TvError("连不上电视，请检查 Wi-Fi")
-        else -> TvError("电视没有正常响应，请重试")
+        is IOException -> TvError(AppMessage.TV_UNREACHABLE)
+        else -> TvError(AppMessage.TV_FAILED)
     }
 }

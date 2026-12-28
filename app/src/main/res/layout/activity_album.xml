@@ -22,7 +22,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:src="@drawable/ic_back"
-            android:contentDescription="返回"
+            android:contentDescription="@string/back_up"
             android:layout_marginStart="-11dp" />
 
         <LinearLayout
@@ -40,7 +40,7 @@
                 style="@style/Text.Title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="相册" />
+                android:text="@string/album" />
 
             <ImageView
                 android:id="@+id/ivFolderArrow"
@@ -62,7 +62,7 @@
             style="@style/Button.Plain"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="结束投屏"
+            android:text="@string/stop_casting"
             android:textSize="15sp"
             android:paddingEnd="0dp"
             android:visibility="gone" />
@@ -83,14 +83,14 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="现在只能看到你允许的照片和视频" />
+            android:text="@string/album_partial" />
 
         <TextView
             android:id="@+id/btnMoreAccess"
             style="@style/Button.Plain"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="允许更多"
+            android:text="@string/album_allow_more"
             android:textSize="14sp"
             android:paddingEnd="0dp" />
     </LinearLayout>
@@ -128,7 +128,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:text="允许访问照片和视频" />
+                android:text="@string/album_allow" />
         </LinearLayout>
     </FrameLayout>
 
@@ -198,7 +198,7 @@
                 android:progressTint="@color/accent"
                 android:thumbTint="@color/accent"
                 android:progressBackgroundTint="@color/storage_other"
-                android:contentDescription="播放进度" />
+                android:contentDescription="@string/playback_position" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -240,7 +240,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:src="@drawable/ic_back"
-                android:contentDescription="上一个"
+                android:contentDescription="@string/previous"
                 android:background="@drawable/bg_round" />
 
             <Space
@@ -256,7 +256,7 @@
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:text="-10"
-                android:contentDescription="后退 10 秒" />
+                android:contentDescription="@string/rewind" />
 
             <ImageButton
                 android:id="@+id/btnPause"
@@ -264,7 +264,7 @@
                 android:layout_width="64dp"
                 android:layout_height="64dp"
                 android:src="@drawable/ic_pause"
-                android:contentDescription="暂停"
+                android:contentDescription="@string/pause"
                 android:background="@drawable/bg_round_primary"
                 app:tint="@color/on_accent"
                 android:layout_marginStart="8dp"
@@ -278,14 +278,14 @@
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:text="+10"
-                android:contentDescription="前进 10 秒" />
+                android:contentDescription="@string/fast_forward" />
 
             <TextView
                 android:id="@+id/btnAuto"
                 style="@style/Button.Strong"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="自动翻页" />
+                android:text="@string/slideshow" />
 
             <Space
                 android:layout_width="0dp"
@@ -298,7 +298,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:src="@drawable/ic_fwd"
-                android:contentDescription="下一个"
+                android:contentDescription="@string/next"
                 android:background="@drawable/bg_round" />
         </LinearLayout>
     </LinearLayout>

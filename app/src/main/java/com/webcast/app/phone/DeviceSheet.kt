@@ -9,6 +9,7 @@ import android.widget.FrameLayout
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.webcast.app.R
 import com.webcast.app.core.AppConfig
 import com.webcast.app.databinding.ItemDeviceBinding
 import com.webcast.app.databinding.SheetDevicesBinding
@@ -29,14 +30,14 @@ class DeviceSheet(private val activity: Activity) {
                 addView(input)
             }
             MaterialAlertDialogBuilder(activity)
-                .setTitle("输入电视的 IP 地址")
-                .setMessage("电视等待页的左下角可以看到")
+                .setTitle(R.string.enter_tv_ip)
+                .setMessage(R.string.enter_ip_hint)
                 .setView(box)
-                .setPositiveButton("连接") { _, _ ->
+                .setPositiveButton(R.string.connect) { _, _ ->
                     val host = input.text.toString().trim().substringBefore(":")
                     if (host.isNotEmpty()) RemoteSessionManager.wsClient.connect(host)
                 }
-                .setNegativeButton("取消", null)
+                .setNegativeButton(R.string.cancel, null)
                 .show()
         }
     }
@@ -90,14 +91,14 @@ class DeviceSheet(private val activity: Activity) {
 
     private fun confirmBecomeTv() {
         MaterialAlertDialogBuilder(activity)
-            .setTitle("把这台设备当电视用？")
-            .setMessage("它会显示等待页，由另一台手机来控制。点“切回手机端”可以换回来。")
-            .setPositiveButton("当电视用") { _, _ ->
+            .setTitle(R.string.become_tv_title)
+            .setMessage(R.string.become_tv_message)
+            .setPositiveButton(R.string.become_tv_confirm) { _, _ ->
                 AppConfig.setModeOverride(activity, AppConfig.AppMode.TV)
                 activity.startActivity(Intent(activity, TvReceiverActivity::class.java))
                 activity.finish()
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 }

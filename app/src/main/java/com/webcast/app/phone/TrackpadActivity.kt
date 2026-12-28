@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import com.webcast.app.R
 import com.webcast.app.databinding.ActivityTrackpadBinding
 
 /** One-finger trackpad, scroll strip and keys, for use while looking at the TV. */
@@ -46,8 +47,8 @@ class TrackpadActivity : RemoteActivity() {
         }
     }
 
-    override fun onConnectionChanged(connected: Boolean, label: String) {
-        if (!connected) toast("和电视断开了，$label")
+    override fun onConnectionChanged(connected: Boolean, label: Int) {
+        if (!connected) toast(R.string.disconnected)
     }
 
     private fun press(view: View, action: () -> Unit) {

@@ -32,7 +32,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
         android:layout_margin="16dp"
-        android:text="切回手机端"
+        android:text="@string/back_to_phone_mode"
         android:visibility="gone" />
 
     <LinearLayout
@@ -74,7 +74,7 @@
                 style="@style/Button"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="返回网页"
+                android:text="@string/back_to_page"
                 android:visibility="gone" />
 
             <TextView
@@ -83,7 +83,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
-                android:text="切回手机端"
+                android:text="@string/back_to_phone_mode"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -131,7 +131,7 @@
                         android:id="@+id/qrImageView"
                         android:layout_width="232dp"
                         android:layout_height="232dp"
-                        android:contentDescription="打开网页遥控器的二维码" />
+                        android:contentDescription="@string/qr_description" />
                 </FrameLayout>
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>

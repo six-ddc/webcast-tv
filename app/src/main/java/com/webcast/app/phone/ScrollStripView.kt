@@ -51,6 +51,7 @@ class ScrollStripView @JvmOverloads constructor(
         textSize = 13f * resources.displayMetrics.scaledDensity
         textAlign = Paint.Align.CENTER
     }
+    private val label = context.getString(R.string.scroll)
     private val largeTick = ContextCompat.getColor(context, R.color.text_muted)
     private val smallTick = ContextCompat.getColor(context, R.color.storage_other)
     private val ground = ContextCompat.getColor(context, R.color.key)
@@ -141,6 +142,6 @@ class ScrollStripView @JvmOverloads constructor(
             }
             index++
         }
-        canvas.drawText("滚动", center, 28f * density, textPaint)
+        canvas.drawText(label, center, 28f * density, textPaint)
     }
 }
