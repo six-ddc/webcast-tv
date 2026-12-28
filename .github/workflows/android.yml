@@ -10,6 +10,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -49,3 +51,19 @@ jobs:
         with:
           name: WebCastTV-release-apk
           path: app/build/outputs/apk/release/*.apk
+
+      # The annotated tag's message becomes the release notes.
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          if ! grep -q "versionName = \"$version\"" app/build.gradle.kts; then
+            echo "::error::Tag $TAG does not match versionName in app/build.gradle.kts"
+            exit 1
+          fi
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          cp app/build/outputs/apk/release/*.apk "WebCastTV-$version.apk"
+          gh release create "$TAG" "WebCastTV-$version.apk" --title "WebCast TV $version" --notes-from-tag --verify-tag
