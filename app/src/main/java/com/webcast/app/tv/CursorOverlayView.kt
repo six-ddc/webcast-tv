@@ -89,6 +89,13 @@ class CursorOverlayView @JvmOverloads constructor(
         return cursorVisible
     }
 
+    fun hide() {
+        if (!cursorVisible) return
+        handler.removeCallbacks(autoHideRunnable)
+        cursorVisible = false
+        invalidate()
+    }
+
     private fun showTemporarily() {
         cursorVisible = true
         handler.removeCallbacks(autoHideRunnable)

@@ -190,35 +190,20 @@ class WebViewInputBridge(
             else -> null
         }
 
+        // Native key events already reach the page as DOM events, so scripts are only for other keys.
         if (androidKeyCode != null) {
-            webView.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, androidKeyCode))
-            webView.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, androidKeyCode))
+            if (!webView.hasFocus()) webView.requestFocus()
+            val now = SystemClock.uptimeMillis()
+            webView.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, androidKeyCode, 0))
+            webView.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, androidKeyCode, 0))
+            return
         }
 
-        val domKey = when (keyName.lowercase()) {
-            "enter" -> "Enter"
-            "backspace" -> "Backspace"
-            "tab" -> "Tab"
-            "escape", "esc" -> "Escape"
-            "space" -> " "
-            "arrowup", "up" -> "ArrowUp"
-            "arrowdown", "down" -> "ArrowDown"
-            "arrowleft", "left" -> "ArrowLeft"
-            "arrowright", "right" -> "ArrowRight"
-            "pageup" -> "PageUp"
-            "pagedown" -> "PageDown"
-            else -> keyName
-        }
-        val keyCodeNum = when (domKey) {
-            "Enter" -> 13; "Backspace" -> 8; "Tab" -> 9; "Escape" -> 27; " " -> 32
-            "ArrowLeft" -> 37; "ArrowUp" -> 38; "ArrowRight" -> 39; "ArrowDown" -> 40
-            "PageUp" -> 33; "PageDown" -> 34; else -> 0
-        }
-        val qKey = JSONObject.quote(domKey)
+        val qKey = JSONObject.quote(keyName)
         val js = """
             (function() {
                 var target = document.activeElement || document.body;
-                var opts = { key: $qKey, keyCode: $keyCodeNum, which: $keyCodeNum, bubbles: true, cancelable: true };
+                var opts = { key: $qKey, bubbles: true, cancelable: true };
                 target.dispatchEvent(new KeyboardEvent('keydown', opts));
                 target.dispatchEvent(new KeyboardEvent('keyup', opts));
             })();

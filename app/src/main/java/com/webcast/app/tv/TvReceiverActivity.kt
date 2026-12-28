@@ -36,6 +36,8 @@ class TvReceiverActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityTvReceiverBinding
     private lateinit var inputBridge: WebViewInputBridge
+    private lateinit var touchInjector: TouchInjector
+    private lateinit var screenMirror: ScreenMirror
     private lateinit var server: RemoteControlServer
     private lateinit var discoveryResponder: LanDiscoveryResponder
 
@@ -61,14 +63,32 @@ class TvReceiverActivity : AppCompatActivity() {
         setupBackNavigation()
 
         inputBridge = WebViewInputBridge(binding.webView, binding.cursorOverlay)
+        touchInjector = TouchInjector(binding.webView)
+        screenMirror = ScreenMirror(
+            window = window,
+            view = binding.webView,
+            canSend = { server.canSendFrame() },
+            onFrame = { server.sendFrame(it) }
+        )
 
         server = RemoteControlServer(
             context = this,
-            onCommand = { cmd -> runOnUiThread { handleRemoteCommand(cmd) } },
+            onCommand = { client, cmd -> runOnUiThread { handleRemoteCommand(client, cmd) } },
             onClientCountChanged = { count ->
                 runOnUiThread {
                     connectedClients = count
                     updateConnectionBadge()
+                }
+            },
+            onClientClosed = { client ->
+                runOnUiThread {
+                    touchInjector.releaseClient(client)
+                    screenMirror.setPressed(touchInjector.isPressed)
+                }
+            },
+            onMirrorRequested = { watching ->
+                runOnUiThread {
+                    if (watching && !isDestroyed) screenMirror.start() else screenMirror.stop()
                 }
             }
         )
@@ -98,6 +118,7 @@ class TvReceiverActivity : AppCompatActivity() {
     override fun onDestroy() {
         discoveryResponder.stop()
         server.stop()
+        screenMirror.stop()
         binding.webView.destroy()
         super.onDestroy()
     }
@@ -197,6 +218,7 @@ class TvReceiverActivity : AppCompatActivity() {
         binding.webView.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 binding.progressBar.progress = newProgress
+                screenMirror.poke()
             }
             override fun onReceivedTitle(view: WebView?, title: String?) {
                 currentTitle = title.orEmpty()
@@ -231,8 +253,21 @@ class TvReceiverActivity : AppCompatActivity() {
         }
     }
 
-    private fun handleRemoteCommand(cmd: JSONObject) {
+    private fun handleTouch(client: Any, cmd: JSONObject) {
+        if (binding.pairingOverlay.visibility == View.VISIBLE) {
+            if (currentUrl.isNotEmpty() && cmd.optString("action") == "down") setOverlayVisible(false)
+            return
+        }
+        binding.cursorOverlay.hide()
+        touchInjector.handle(client, cmd)
+        screenMirror.setPressed(touchInjector.isPressed)
+    }
+
+    private fun handleRemoteCommand(client: Any, cmd: JSONObject) {
+        if (isDestroyed) return
+        screenMirror.poke()
         when (cmd.optString("type")) {
+            "touch" -> handleTouch(client, cmd)
             "open_url" -> {
                 val rawUrl = cmd.optString("url").trim()
                 if (rawUrl.isNotEmpty()) {

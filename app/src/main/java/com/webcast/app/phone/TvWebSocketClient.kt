@@ -6,12 +6,14 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import okio.ByteString
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 class TvWebSocketClient(
     private val onStatusChanged: (connected: Boolean, label: String) -> Unit,
-    private val onStateReceived: (JSONObject) -> Unit
+    private val onStateReceived: (JSONObject) -> Unit,
+    private val onFrameReceived: (ByteArray) -> Unit
 ) {
     private val client = OkHttpClient.Builder()
         .pingInterval(15, TimeUnit.SECONDS)
@@ -48,6 +50,10 @@ class TvWebSocketClient(
                 } catch (_: Exception) {}
             }
 
+            override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+                onFrameReceived(bytes.toByteArray())
+            }
+
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 isConnected = false
                 onStatusChanged(false, "连接已断开，正在重连...")
@@ -80,5 +86,6 @@ class TvWebSocketClient(
         JSONObject().put("type", "input_text").put("text", text).put("submit", submit)
     )
     fun sendKey(key: String) = send(JSONObject().put("type", "key").put("key", key))
+    fun setMirrorEnabled(enabled: Boolean) = send(JSONObject().put("type", "mirror").put("enabled", enabled))
     fun sendNav(action: String) = send(JSONObject().put("type", "nav").put("action", action))
 }

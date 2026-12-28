@@ -150,6 +150,10 @@ class PhoneRemoteActivity : AppCompatActivity(), RemoteSessionManager.UiObserver
             override fun onScroll(dx: Float, dy: Float) { wsClient.scroll(dx, dy) }
         }
 
+        binding.btnOpenMirror.setOnClickListener {
+            startActivity(Intent(this, MirrorActivity::class.java))
+        }
+
         binding.btnMouseLeft.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             wsClient.clickCursor()

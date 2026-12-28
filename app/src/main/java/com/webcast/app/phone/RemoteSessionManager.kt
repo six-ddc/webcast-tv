@@ -1,6 +1,8 @@
 package com.webcast.app.phone
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
 import com.webcast.app.core.DiscoveredTv
@@ -33,6 +35,10 @@ object RemoteSessionManager {
 
     private var observer: UiObserver? = null
 
+    /** Receives decoded TV frames on the main thread. */
+    @Volatile
+    var frameListener: ((Bitmap) -> Unit)? = null
+
     val wsClient = TvWebSocketClient(
         onStatusChanged = { connected, label ->
             mainHandler.post {
@@ -45,6 +51,13 @@ object RemoteSessionManager {
             mainHandler.post {
                 lastTvState = state
                 observer?.onTvStateUpdated(state)
+            }
+        },
+        onFrameReceived = { bytes ->
+            if (frameListener != null) {
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { bitmap ->
+                    mainHandler.post { frameListener?.invoke(bitmap) }
+                }
             }
         }
     )

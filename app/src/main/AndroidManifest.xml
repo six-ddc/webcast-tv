@@ -60,5 +60,12 @@
             android:launchMode="singleTop"
             android:theme="@style/Theme.WebCastApp"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".phone.MirrorActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebCastApp.Fullscreen" />
     </application>
 </manifest>

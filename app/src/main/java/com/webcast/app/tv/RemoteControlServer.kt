@@ -12,20 +12,24 @@ import java.io.InputStreamReader
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 
 class RemoteControlServer(
     private val context: Context,
     val httpPort: Int = AppConfig.HTTP_PORT,
     val wsPort: Int = AppConfig.WS_PORT,
-    private val onCommand: (JSONObject) -> Unit,
-    private val onClientCountChanged: (Int) -> Unit
+    private val onCommand: (client: Any, cmd: JSONObject) -> Unit,
+    private val onClientCountChanged: (Int) -> Unit,
+    private val onClientClosed: (client: Any) -> Unit,
+    private val onMirrorRequested: (watching: Boolean) -> Unit
 ) {
     companion object {
         private const val TAG = "RemoteControlServer"
     }
 
     private var wsServer: InternalWsServer? = null
+    private val mirrorClients = CopyOnWriteArraySet<WebSocket>()
     private var httpServerSocket: ServerSocket? = null
     private val httpExecutor = Executors.newCachedThreadPool()
     @Volatile
@@ -65,6 +69,18 @@ class RemoteControlServer(
         try { wsServer?.broadcast(state.toString()) } catch (_: Exception) {}
     }
 
+    /** False while a watching phone still has unsent data, so frames never pile up. */
+    fun canSendFrame(): Boolean = mirrorClients.none { it.hasBufferedData() }
+
+    fun sendFrame(jpeg: ByteArray) {
+        try { wsServer?.broadcast(jpeg, mirrorClients) } catch (_: Exception) {}
+    }
+
+    private fun setMirrorClient(conn: WebSocket, watching: Boolean) {
+        val changed = if (watching) mirrorClients.add(conn) else mirrorClients.remove(conn)
+        if (changed || watching) onMirrorRequested(mirrorClients.isNotEmpty())
+    }
+
     private fun handleHttpClient(socket: Socket) {
         socket.use { s ->
             try {
@@ -97,13 +113,22 @@ class RemoteControlServer(
     private inner class InternalWsServer(address: InetSocketAddress) : WebSocketServer(address) {
         override fun onOpen(conn: WebSocket, handshake: ClientHandshake) {
             onClientCountChanged(connections.size)
-            onCommand(JSONObject().put("type", "request_state"))
+            onCommand(conn, JSONObject().put("type", "request_state"))
         }
         override fun onClose(conn: WebSocket, code: Int, reason: String, remote: Boolean) {
+            setMirrorClient(conn, false)
+            onClientClosed(conn)
             onClientCountChanged(connections.size)
         }
         override fun onMessage(conn: WebSocket, message: String) {
-            try { onCommand(JSONObject(message)) } catch (_: Exception) {}
+            try {
+                val cmd = JSONObject(message)
+                if (cmd.optString("type") == "mirror") {
+                    setMirrorClient(conn, cmd.optBoolean("enabled", false))
+                } else {
+                    onCommand(conn, cmd)
+                }
+            } catch (_: Exception) {}
         }
         override fun onError(conn: WebSocket?, ex: Exception) {
             Log.e(TAG, "WebSocket error", ex)

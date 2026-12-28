@@ -221,6 +221,22 @@
                     android:id="@+id/trackpadView"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
+
+                <TextView
+                    android:id="@+id/btnOpenMirror"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="10dp"
+                    android:background="@drawable/bg_btn_primary"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="看着画面操作"
+                    android:textColor="#070B14"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
             </FrameLayout>
 
             <!-- Left / Right Mouse Buttons -->
